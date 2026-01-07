@@ -1,0 +1,33 @@
+\section{Problem formulation}
+\label{sec:problem}
+
+Using the models introduced previously, our problem is formulated as follows. 
+
+\begin{equation}
+\min _{r_{s} \in R_{s}} \frac{1}{|\Fset|} \sum_{s \in \Fset} \ete\left(r_{s}\right),\label{eq:cost}
+\end{equation}
+
+\begin{align}
+    \text{s.t.} 
+        & \quad \textbf{C1: } \ete\left(r_{s}\right) \leq s.D, \label{eq:e2e}\\
+        & \quad \textbf{C2: } \textrm{TAS Schedule Feasibility},\nonumber\\
+        & \quad \textbf{C3: } \textrm{Multi-CQF Link Capacity},\nonumber\\
+        & \quad \textbf{C4: } \textrm{TAS and Multi-CQF Separation},\nonumber\\
+        & \quad \forall~r_{s} \in R_{s},  c_k \in C_k, k \in K, s_f^l.\phi \in \{0, \ldots, \s.T\}, \s \in \Fset \nonumber.
+\end{align}
+
+We aim to configure a TSN network where switches can support a combination of multiple shapers. We consider that the TSN network topology $G$ and a set of streams $\Fset$ is given as an input. We know the assignment of streams to TSN shapers and the assignment of shapers to queues (via the priority groups), which can result in shaper combinations. Thus, in addition to the individual shapers that we support \{TAS, ATS, Multi-CQF, CBS\}, our work also supports the following combinations\footnote{The prototype software developed can also support the combination of shapers TAS+ATS+CBS, where the ATS streams are also shaped by CBS.}, as discussed in the previous section: \{TAS+CBS, TAS+ATS, TAS+Multi-CQF\}. We consider that all the switches in the network support the same shaper combination, and that they have the same number $N$ of queues.
+
+We are interested to determine a network configuration $\mathcal{C}$ such that: 
+(C1)~All the streams are schedulable, i.e., the $\ete(r_s) \le \s.D$ for all streams $\s \in \Fset$, where $\ete(r_s)$ represents the worst-case end-to-end delay of stream \s.
+The specific constraints of each shaper and each shaper combination are satisfied, see (C2), (C3) and (C4) in \autoref{sec:tsn} and \autoref{sec:integration}. 
+
+\textbf{Objective function:} The objective is to minimize the mean end-to-end delay of all streams, see \autoref{eq:cost}. The $\ete$ notation represents the worst-case end-to-end delay of each stream and is calculated as discussed for each shaper (and combination) in \autoref{sec:tsn} and \autoref{sec:integration}.
+Determining an optimized configuration %$\mathcal{C}$ 
+means deciding on: 
+(1)~The route $r_s$ for each stream $\s \in \Fset$.
+(2)~The assignment of the TAS streams to egress port TAS queues and deriving the \acp{gcl} (frame offsets).
+(3)~The priorities of the ATS streams, which decide the assignment of ATS streams to the ATS queues.
+(4)~The assignment of Multi-CQF streams to the queues of their priority group.
+(5)~The assignment of CBS streams (i.e., AVB streams) to the CBS queues\footnote{We assume that the AVB streams use two priorities, ``AVB high'' and ``AVB low'', and that they are pre-assigned to two AVB priority queues. However, our model and solution can take into account multiple AVB priorities, and can optimize their assignment.}.
+

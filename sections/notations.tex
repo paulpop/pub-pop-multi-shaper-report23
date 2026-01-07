@@ -1,0 +1,68 @@
+\begin{table}
+\centering
+\caption{Summary of notations.}\label{tab:notations}
+\begin{adjustbox}{width=1\textwidth}
+\small
+\begin{tabular}{|p{40pt}|p{300pt}|}
+\hline
+Notation & Explanation \\
+\hline
+$G$ & Network topology graph \\
+$V$ & Set of vertices in $G$ \\
+$v \in V$ & Node in the topology, an end station or a switch \\
+$p$ & Port \\
+$E$ & Set of physical links in $G$ \\
+$\epsilon_{u,v} \in E$ & Link between nodes $u$ and $v$ \\
+$\epsilon_{u,v}.b$ & Bandwidth of link $\epsilon_{u,v}$ in Mbps \\
+$\epsilon_{u,v}.d$ & Propagation delay of link $\epsilon_{u,v}$ \\
+$\epsilon_{u,v}.N$ & Number of queues available in egress port \\
+$q$ & Queue \\
+$q'$ & Number of cycles a stream is delayed in the Multi-CQF queue $q$ \\
+$\delta$ & Network precision of the time-synchronization protocol \\
+$H$ & Length of the hyperperiod \\
+
+$\Fset$ & Set of streams in the system \\
+$\s \in \Fset$ & Stream \\
+$\s.v_s$ & Source vertex of stream \s{} \\
+$\s.v_d$ & Destination vertex of stream \s{} \\
+$\s.T$ & Period of stream \s{} \\
+$\s.D$ & Deadline of stream \s{} \\
+$\s.L$ & Size of stream \s{} \\
+$r_{s}$ & Route of stream \s{} \\
+$ \mathcal{R}_s$ & Set of all possible routes of \s{} in $G$ \\
+$r_{s}^{l}$ & $l^{th}$ link assignment in the route $r_{s}$ of stream \s{} \\
+$r_{s}^{l}.\varepsilon$ & corresponding link of the link assignment $r_{s}^{l}$ \\
+$r_{s}^{l}.q$ & corresponding queue of the link assignment $r_{s}^{l}$ \\
+$\s.k$ & Priority group of stream \s{} \\
+$K$ & Set of priority groups \\
+$Q_k$ & Set of queues correspond to the priority group $k$ \\
+$Q_k.\mathit{b}$ & Bandwidth fraction allocated to the priority group $k$ \\
+$c_k$, $||c_k||$ & Cycle at priority group $k$, with length $||c_k||$ \\
+$r_{s}^{l}.\varepsilon.D_k$ & Link delay in cycles of length $||c_k||$ at priority group $k$ for Multi-CQF \\
+$R$ & Rate of an aperiodic stream \\
+$\beta$ & Burst of an aperiodic stream \\
+$\mathit{E2E}(r_s)$ & Worst-case end-to-end delay of a stream \s{} along its route $r_s$ \\
+$\f[f][]$ & $f$th frame of stream \s{}, also denoted with $f$ for brevity \\
+$s_f.L$ & The size of a frame, also denoted with $l_f$ for brevity \\
+$\f[f][l].\Lambda$ & Transmission time of the frame $\f[f]$ on a link $\varepsilon$ of link assignment $r_{s}^{l}$\\
+$\f.\phi$ & Start time for transmission of \f{} on the link $\varepsilon$ of link assignment $r_{s}^{l}$ \\
+$\sigma$ & Maximum size of all messages forwarded by ATS in a time interval $\Delta t$ \\
+$t$ & Moment in time, denotes points on a timeline \\
+% $q_S$, $q_I$ & Shared and shaped queues of the ATS shaper for a frame $f$ \\
+% $q_H$, $q_L$ & Shared queues of higher and lower priority than frame $f$ \\
+$w_H^-$ & Backlog of all higher priority frames that arrived after the start of the busy period, but before the arrival of $f$ \\
+$w_H^+$ & Higher priority frames that arrived after $f$, but take precedence due to higher priority \\
+$w_C$ & Frames that arrived in $q_S$ after the busy period started, but before $f$ arrived, including $f$ itself \\
+$l_L$ & Max size of a lower priority frame \\
+$R$ & Total rate of the egress port \\
+$\beta_C$, $R_C$ & Sum of the bursts and rates of frames with same priority as $f$, including $f$ \\
+$\beta_H$, $R_H$ & Sum of the bursts and rates of frames of higher priority than $f$ \\
+$w$, $||w||$ & Window with duration $||w||$ \\
+$\gamma$, $||\gamma||$ & Gap with duration $||\gamma||$ \\
+$\theta$ & Interval \\
+$d^{\mathit{GCL}}_{j}$ & Worst-case delay caused by the GCL beginning at the window at index $j$ \\
+$d^{PQ,SO}$ & Worst-case delay of an ATS frame from start to end of one hop \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}

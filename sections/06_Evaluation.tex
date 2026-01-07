@@ -1,0 +1,146 @@
+\section{Experimental Evaluation}
+\label{sec:evaluation}
+
+We have performed several experiments, see the following subsections. The focus was on evaluating the new integration approaches of TAS+ATS and TAS+Multi-CQF and the ability of the developed SA to determine feasible solutions that meet the constraints and minimize the mean worst-case end-to-end delays. The analysis and optimization methods have been implemented in C++. All algorithms were run on a MacBook Pro with an ARM-based Apple M1 Pro processor, with 6 performance cores and 2 efficiency cores, and with 32~GB of RAM. In all experiments, we consider that links have a rate of 1~Gbps and that the propagation delay in the switch is zero.
+
+\subsection{Evaluation of TAS+CBS Configuration}
+
+% \Paul{I will add here results based on~\cite{pop2022ton} for the final paper, to make it self-contained. However, this is not needed for the report, since it is covered in the ``Large-scale'' report of the past collaboration.}
+
+The TAS+CBS integration has been covered in the previous report~\cite{pop2022ton}, and its results will not be repeated here. The conclusion is that the NC analysis for TAS+CBS is too slow to be used in an optimization loop for large-scale test cases. Therefore, we have proposed a ``porosity metric'' to evaluate the impact of TAS GCLs on CBS streams, which was used to drive the search for feasible configurations. 
+
+\subsection{Evaluation of TAS+ATS Configuration}
+
+In this section, we evaluated the solutions for the ATS shaper. We consider both at the ATS shaper used in isolation and the combination of TAS+ATS shapers. In this section, for all the SA experiments, we have used an initial temperature $t_0 = 1.5$ and the cooling rate $cr = 0.02$. The time limits or number of iterations are mentioned for each experiment. For the ATS streams in this section we have used three priorities, which means that the ATS shaper will use three queues. When used in the TAS+ATS combination, the TAS shaper also uses 3 queues.
+
+%non-NC vs. NC
+
+\begin{table}
+    \centering
+    \caption{Test cases for the first set of ATS and TAS+ATS experiments.}\label{tab:nc}
+    \includegraphics[width=0.8\textwidth]{figures/nc-table.pdf}
+\end{table}
+
+
+%ATS: non-NC vs. NC
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/nc-ats-wcd.pdf}
+    \caption{Comparison of E2Es for the ATS analyses: closed-form vs. NC.}\label{fig:nc-ats-wcd}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/nc-ats-runtime.pdf}
+    \caption{Runtimes of ATS analyses: closed-form vs. NC.}\label{fig:nc-ats-runtime}
+\end{figure}
+
+In the first set of ATS experiments we were interested to compare the ATS and TAS+ATS closed-form analyses with the NC-based approaches. We have considered test cases number 1 to 8 from \autoref{tab:nc}. For the ATS streams we have used the parameters of the configuration and diagnostics traffic from~\cite{60802profile}. This traffic uses the $\mathit{burst}$ and $\mathit{rate}$ parameters. We have used periods and deadlines in the range of 5--20~$ms$ and with sizes of 500 to 1,500 bytes, see the discussion in \autoref{sec:intro}. These have been transformed into $\mathit{burst}$ and $\mathit{rate}$ as follows: $\mathit{burst} = \mathit{size}$ and $\mathit{rate} = \mathit{size} / \mathit{period}$. The results are obtained after running the SA optimization for ATS for 50 iterations. The intention was not to \emph{optimize} the solution, but to evaluate the E2Es and runtime of the \emph{analyses}. 
+
+\autoref{fig:nc-ats-wcd} reports the results obtained comparing the closed-form ATS analysis with the NC-based analysis. On the y-axis we have the mean worst-case end-to-end delays (Mean E2E) in $\mathrm{\mu s}$. On the x-axis we have the mentioned test cases, from TC1 to TC4. For each test case, we list the number of devices and the number of streams. Similar to the conclusion in~\cite{zhao2022quantitative}, the closed-form ATS analysis (denoted with ``ATS'') obtains slightly better E2Es compared to the the NC-based ATS analysis (denoted with ``NC-ATS''). In addition, the runtime of the closed-from ATS analysis is faster than the NC approach, see \autoref{fig:nc-ats-runtime}.
+
+%TAS+ATS: non-NC vs. NC
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/nc-tas-ats-wcd.pdf}
+    \caption{Comparison of E2Es for the TAS+ATS analyses: closed-form vs. NC.}\label{fig:nc-tas-ats-wcd}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/nc-tas-ats-runtime.pdf}
+    \caption{Runtimes of TAS+ATS analyses: closed-form vs. NC.}\label{fig:nc-tas-ats-runtime}
+\end{figure}
+
+Our main interest with this evaluation was to compare our proposed closed-from TAS+ATS analysis with the NC-based TAS+ATS approach proposed in~\cite{zhao2022quantitative}. The number of TAS streams is listed in \autoref{tab:nc}. The results of this comparison are presented in \autoref{fig:nc-tas-ats-wcd} in a similar way to the previous experiment. As we can see from the figure, the closed-form TAS+ATS analysis (denoted with TAS+ATS) obtains slightly more pessimistic E2Es compared to NC-TAS+ATS. However, the slight reduction of E2Es with NC is at the large cost of a significantly larger runtime, see the difference in \autoref{fig:nc-tas-ats-runtime}, illustrated on a logarithmic scale. Note that the runtimes do not contain the time taken for the initialization phase (mostly spent in finding the shortest path for each stream). These initialization times are listed separately in \autoref{tab:nc}.
+
+The conclusion for this first set of experiments is that our closed-form ATS and TAS+ATS approaches are able to find E2Es similar to the NC approaches, but with a much smaller runtime. This makes our closed-form analysis solutions suitable for driving the configuration optimization search. As we have learned in~\cite{pop2022ton}, NC-based analyses are not scalable for large test cases and cannot be used to drive an optimization due to their large runtimes\footnote{The slight advantage in terms of E2Es of the NC approach in the case of the TAS+ATS combination can be reduced by taking into account GCL relationships along the consecutive hops of a streams' path. This is currently under investigation; we expect that the E2Es will be reduced at the expense of a sligth increase in runtime.}.
+
+%optimized vs. greedy
+
+\begin{table}
+    \centering
+    \caption{Test cases for the second set of ATS and TAS+ATS experiments.}\label{tab:greedy}
+    \includegraphics[width=0.85\textwidth]{figures/g-table.pdf}
+\end{table}
+
+In the second set of experiments we were interested to determine the ability of our SA to obtain feasible optimized solutions. We have compared our SA with a ``Greedy'' approach. The Greedy solution uses the shortest paths for the stream routes and the ASAP heuristic for synthesizing the TAS GCLs.
+
+We have considered test cases number 9 to 18 from \autoref{tab:greedy}. For the ATS streams we have used the previously mentioned parameters from~\cite{60802profile}. For the TAS streams we have used the \emph{isochronous} traffic type parameters from~\cite{60802profile}. Thus, we have considered periods and deadlines from 2 to 20~$\mathrm{\mu s}$ and payloads from 50 to 500 bytes.
+
+Metaheuristics such as SA have the property that they obtain better results the longer they run. Instead of imposing a time limit, we have imposed a limit on the number of iterations, which depend on the test case size: the larger the size, the more iterations are allowed (doubling for every test case size increase), since the search space is larger. The iterations are listed in \autoref{tab:greedy}. In these experiments we have only used the closed form ATS and TAS+ATS analyses, as they are fast enough to be called for a large number of iterations.
+
+%ATS: optimized vs. greedy
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/g-ats-wcd.pdf}
+    \caption{Comparison of E2Es: SA (optimized) vs. Greedy (no optimization) for the ATS shaper.}\label{fig:g-ats-wcd}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/g-ats-runtime.pdf}
+    \caption{Runtime of SA (see no. of iterations in \autoref{tab:greedy}) vs. Greedy (no optimization) for the ATS shaper.}\label{fig:g-ats-runtime}
+\end{figure}
+
+\autoref{fig:g-ats-wcd} shows the difference in terms of E2Es between the SA (denoted with ``ATS'') and the Greedy (denoted with ``G-ATS'') for the case when the ATS shaper is used in isolation. We show the results for test cases 9 to 12 from \autoref{tab:greedy}. We can see from the figure that SA is not able to significantly improve on the Greedy result. SA is able to make many small improvements in the given number of iterations, but the mean E2Es do not decrease significantly. That is because for ATS, the Greedy solution is already a good quality solution. Remember, the SA for ATS optimizes the routes and the priorities. The shortest paths are preferred for most ATS streams and the initial priorities of the test cases are randomly generated among three priority levels with a uniform distribution, which is a good balancing of streams to queues. The runtimes of SA vs. Greedy are depicted in \autoref{fig:g-ats-runtime} and as expected, SA uses more time since it runs tens of thousands of iterations. The figure uses a logarithmic scale centered on 1. The small values (of Greedy) are depicted with blue bars pointing downwards. SA is depicted with red bars. Note that these values do not contain the initialization times. These are listed in \autoref{tab:greedy}, and are the same for both.
+
+What is notable, is that these large numbers of iterations are completed in a relatively short time, i.e., 25.73~s for 2,000 ATS streams on a topology of 478 switches and 880 end stations.
+
+%TAS+ATS: optimized vs. greedy
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/g-tas-ats-wcd.pdf}
+    \caption{Comparison of E2Es: SA (optimized) vs. Greedy (no optimization) for the TAS+ATS shapers combination.}\label{fig:g-tas-ats-wcd}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/g-tas-ats-runtime.pdf}
+    \caption{Runtime of SA (see no. of iterations in \autoref{tab:greedy}) vs. Greedy (no optimization) for the TAS+ATS shapers combination.}\label{fig:g-tas-ats-runtime}
+\end{figure}
+
+The picture, however, changes when the ATS shaper is used in conjunction with the TAS shaper. \autoref{fig:g-tas-ats-wcd} shows the difference in terms of E2Es between the SA (denoted with ``TAS+ATS'') and the Greedy (denoted with ``G-TAS+ATS'') for the case when the TAS and ATS shapers are combined. We consider the test cases from 14 to 17 from \autoref{tab:greedy}. As we can see from \autoref{fig:g-tas-ats-wcd}, SA is now able to significantly improve on the Greedy results, up to a 60\% decrease of mean E2Es for test case 16 (and no less than a 45\% improvement). In addition, Greedy is not able to find feasible solutions, as it misses the deadlines for TAS streams, 1, 3, 4 and 6 deadline misses, respectively, of the TAS streams of the mentioned test cases. These numbers are listed on top of the Greedy bars in \autoref{fig:g-tas-ats-wcd}. Compared to the ATS shaper used in isolation, when the TAS+ATS shapers are combined, there is more benefit from optimizing the configuration. We noticed that optimizing the TAS GCLs to reduce the ATS latencies is especially important, and this is not a trivial optimization. In addition, rerouting TAS streams that have a large impact on ATS streams is also useful. The TAS+ATS optimization uses our SA with our proposed closed-form TAS+ATS analysis. As we can see from \autoref{fig:g-tas-ats-runtime}, the solution is scalable, being able to run 80,000 iterations for test case 17 in 39.58~s.
+
+%large scale: optimized vs. greedy
+
+Finally, to check the ability of our configuration optimization for ATS and TAS+ATS to handle  large-scale networks, we have evaluated our SA approach on test cases 13 and 18. These are the largest test cases with over 7,000 switches, 14,000 end stations and close to 30,000 streams. For these experiments we have used a time limit, namely, 7,200~s (2 hours). We were able to obtain feasible and optimized solutions for these large test cases.
+
+For the case when the ATS shaper is considered, the results are similar to the findings for the other ATS test cases. That is, SA obtains very similar results to Greedy, i.e., a mean E2E of 578.23~$\mathrm{\mu s}$. The notable result is for the case when the ATS shaper is used together with TAS, where Greedy cannot find a feasible solution: 306 streams are not schedulable with Greedy. Our SA manages to find feasible solutions where all deadlines and all constraints are satisfied, and where the mean E2E is 983.86~$\mathrm{\mu s}$.
+
+Although we have used a time limit of 2 hours for SA for these large-scale test cases, our SA is able to obtain similar results with much shorter runs, of under 10 minutes. The quoted runtimes are excluding the initialization time, which can be up to 20 minutes for these large test cases\footnote{Most of the initialization time is spent in finding the shortest paths. These shortest paths can be determined at the same time with generating the test cases, and saved into a file, eliminating thus the initialization time. In a realistic system, the shortest paths can be pre-computed for the given topology to save time, or determined at runtime for each newly added stream.}.
+
+\subsection{Evaluation of TAS+Multi-CQF Configuration}
+
+In this section, we were interested to evaluate the solutions for the TAS+Multi-CQF shaper combination. We have used the test cases 19 to 23 from \autoref{tab:mcqf} and the time limits for each test case are mentioned in the table. The TAS streams use the \emph{isochronous} traffic type with periods \mus{100} to \ms{2} and data sizes between 30--100 bytes. The CQF streams use the \emph{cyclic synchronous} traffic type, with periods between \mus{500} to \ms{1} and application data sizes of 50--1,000 bytes. The length of the shortest path routes for all streams is at most 64 hops. 
+
+For the Multi-CQF streams, we have considered a single priority group with three queues, and we have assigned 70\% of the bandwidth to these queues. The TAS shaper also uses 3 queues, and they use 30\% of the bandwidth. For all the SA experiments, we have used an initial temperature $t_0 = 1.5$ and the cooling rate $cr = 0.02$. 
+
+\begin{table}[b]
+    \centering
+    \caption{Test cases for the TAS+Multi-CQF experiments.}\label{tab:mcqf}
+    \includegraphics[width=0.9\textwidth]{figures/mcqf-table.pdf}
+\end{table}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{figures/tas-mcqf-wcd.pdf}
+    \caption{Comparison of E2Es for the TAS vs. Multi-CQF streams for TAS+Multi-CQF.}\label{fig:tas-mcqf-wcd}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/tas-mcqf-runtime.pdf}
+    \caption{Runtimes of TAS+Multi-CQF.}\label{fig:tas-mcqf-runtime}
+\end{figure}
+
+Our approach has been able to successfully handle the TAS+Multi-CQF integration. \autoref{fig:tas-mcqf-wcd} reports the results obtained for the test cases 19--22 from \autoref{tab:mcqf} comparing the mean worst-case end-to-end delays (Mean E2Es) of TAS and Multi-CQF streams. On the y-axis, we have these Mean E2Es in $\mathrm{\mu s}$. On the x-axis, we have the four test cases considered, TC19 to TC22. As expected, the TAS streams have smaller E2Es compared to the CQF streams. The cycle length used by the CQF streams for each test case is listed in \autoref{tab:mcqf}. 
+
+As we can see from the figure, as the size of the test case increases, the E2Es of the CQF streams increase more than TAS. This is because the CQF streams' latency depends both on the cycle length and the number of hops in the route. To create feasible solutions that can fit an increasing number of CQF streams inside the cycles, the cycle length has to be increased with increasing number of CQF streams, which will increase in turn the latencies. The cycle lengths were selected such that all CQF streams were feasible. Our configuration optimization was able to find solutions that satisfy all deadlines for the Multi-CQF streams by constraining the scheduling of TAS streams. The constraints placed on the TAS streams resulted in a few deadline misses for those streams, see the numbers on top of the TAS (red) bars in \autoref{fig:tas-mcqf-wcd}. Note that we can satisfy these deadline misses if we increase the bandwidth available for the TAS streams. The runtimes of TAS+Multi-CQF solution are presented in \autoref{fig:tas-mcqf-runtime}. Similar to the previous experiments, these do not contain the initialization times, which are listed separately in \autoref{tab:mcqf}.
+
+In addition, to check the ability of our configuration optimization for TAS+\allowbreak Multi-CQF to handle large-scale networks, we have evaluated our SA approach on test case 23. This is a test case with over  7,689 switches,  14,445 end stations (22,143  devices in total) and 29,492 streams. For these experiments we have used a time limit, namely, 3,600~s (1 hour). Our approach is scalable: We were able to obtain a feasible solution, where all streams could be added to the system. The solution fulfilled the deadlines for most TAS streams: The mean E2E was \mus{860.62} and only 256 of 9,830 TAS streams missed their deadline. We have used a cycle length of \mus{300} for CQF, which resulted in most CQF streams meeting their deadline: 206 out of 19,662 CQF streams missed their deadline. The schedulable CQF streams had a mean E2E of \mus{4478.76}. 
+

@@ -1,0 +1,59 @@
+\section{Optimization Strategy}
+\label{sec:optimization}
+
+The problem defined in \autoref{sec:problem} is NP-hard, as proven in~\cite{krolikowski2021joint}. In this section we present the optimization strategy we have developed to determine configuration solutions. For NP-hard problems, such as our configuration optimization, researchers have proposed the use of problem-specific heuristics and metaheuristics~\cite{burke2014search}, as an alternative to exact optimization methods such as \ac{cp} and \ac{ilp} that have exponential running times. Hence, we have developed an SA-based metaheuristic to solve our problem.
+
+\subsection{Objective Function and Constraints}
+
+We use the mean of worst-case end-to-end delays (E2Es) over all streams $\Fset$ as the objective function in our SA. We normalize the E2Es and we penalize unschedulable and invalid solutions. Invalid solutions are those solutions that do not satisfy the constraints. We allow SA to visit unschedulable and invalid solutions, i.e., solutions where the constraints are not satisfied. This is to allow SA to explore areas of the search space that may lead to improved solutions. Thus, in case a solution $\mathit{sol}'$ is not schedulable, i.e., a deadline constraint $\ete(r_s) \leq \s.D$ is not satisfied, we add a ``penalty'' value of 2. 
+
+In case a solution is invalid, i.e., any constraints from \autoref{sec:tsn} or \autoref{sec:integration} are not satisfied, we penalize the objective function value by adding a penalty value of 3. Since, we are adding the penalties to the objective function for invalid solutions, we normalize $\mathit{Obj}$ to bring it in a similar range as the penalties~\cite{mausser2006normalization}. Thus, our $\mathit{Obj}$ is the sum of all stream E2Es, divided by the total number of streams. The $\ete(r_s)$ of a stream \s{} is normalized by dividing it with the stream's deadline $\s.D$. Thus, $\mathit{Obj}$ is smaller or equal to 1 if all streams meet their deadlines and all constraints are satisfied.
+
+\subsection{Simulated Annealing}
+
+Several metaheuristic approaches have been presented in the literature~\cite{burke2014search}, and the challenge is to identify the right metaheuristic for our problem. Metaheuristics aim to find a good quality solution in a reasonable time but do not guarantee that an optimal solution will be found. Based on the review of the related work, we have decided to implement an SA metaheuristic that has been shown in the literature to be a promising approach for routing problems. 
+
+Our SA is presented in \autoref{alg:sa}, and it takes as input the topology graph $G$, the streams $\Fset$, the initial solution $\mathit{sol}_0$ that acts as the starting point of the search, the initial temperature $t_0$, the cooling rate $cr$ that controls the temperature decay, and a parameter $k_{paths}$ that specifies how many ``shortest paths'' according to Yen's algorithm~\cite{yen1970algorithm} to be considered for routing each stream $s$. That is, $R_s$ is restricted to these shortest paths for $s$ instead of considering all possible paths between the talker and listener of $s$. The SA outputs the best solution $\mathit{sol}^*$ found once a termination condition has been reached (line~\ref{sa:timeleft}). 
+
+%\begin{figure}
+\begin{algorithm}[t]
+\caption{SA{($G, \Fset, \mathit{sol}_0, t_0, cr, k_{\mathit{paths}}$)}}
+\begin{algorithmic}[1]
+\State $t\gets t_0$
+\State $\mathit{sol}^*\gets \mathit{sol} \gets \mathit{sol}_0$
+
+\While{\emph{termination criteria} not satisfied}\label{sa:timeleft}
+\State $\mathit{sol}' \gets $ GenerateNeighbor($G, \Fset, \mathit{sol}, k_{paths}$)\label{sa:neighbor}
+\If {$\mathit{Obj}(\mathit{sol}')<\mathit{Obj}(\mathit{sol})$}
+    \State $\mathit{sol}\gets \mathit{sol}'$\label{sa:accepted}
+    \If{$\mathit{Obj}(\mathit{sol}')<\mathit{Obj}(\mathit{sol}^*)$}
+    \State $\mathit{sol}^*\gets \mathit{sol}'$\label{sa:best-so-far}
+    \EndIf
+\ElsIf{$e^{\frac{\mathit{Obj}(\mathit{sol})-\mathit{Obj}(\mathit{sol}')}{t}} > rnd[0,1]$}\label{sa:worst}
+    \State $\mathit{sol}\gets \mathit{sol}'$
+\EndIf
+\State $t \gets t\cdot(1-cr)$
+\EndWhile
+\State \textbf{return} $\mathit{sol}^*$\label{sa:return}
+\end{algorithmic}
+\label{alg:sa}
+\end{algorithm}
+%\end{figure}
+
+For the initial solution $\mathit{sol}_0$ we use the shortest path for each stream (using Dijkstra's algorithm). For determining the GCLs of TAS streams we use the ASAP method from~\cite{pop2022ton}. The CBS and ATS streams are assigned to queues based on their priorities. The Multi-CQF streams are assigned randomly to the queues of their priority group.
+
+We use a time limit as the termination criterion. SA is a variant of the neighborhood search technique~\cite{burke2014search}, where the local search space is explored via the generation of a new solution $\mathit{sol}'$ starting from the current one $\mathit{sol}$ (line~\ref{sa:neighbor}). The neighbor solutions $\mathit{sol}'$ are generated through performing design transformations (also called \emph{moves}) on $\mathit{sol}$. In general, the new solution is accepted if it is improving the objective function (line~\ref{sa:accepted}). SA records the best-so-far solution found (line~\ref{sa:best-so-far}) to return it at the end (line~\ref{sa:return}). However, the key aspect of SA, which helps it to avoid getting stuck into local optima, is that a worse solution can also be accepted with a certain probability (line~\ref{sa:worst}, where \textit{rnd} returns a random number in [0, 1], with a uniform distribution). The basic concept of SA is inspired by the slow cooling of solid material in a heat bath, known as \textit{annealing}. The cooling rate affects the properties of the cooled material. Hence, the probability of accepting a worse solution depends on the deterioration of the objective function and on a \textit{cooling scheme} captured by a control parameter called initial temperature, $t_0$, which is analog to the temperature concept of the physical annealing process and a cooling rate $cr$, which is the rate at which the temperature drops with time.
+
+
+\subsection{Design Transformations}
+
+The \textit{GenerateNeighbor} function performs \textit{moves} that change the current solution and returns a neighboring solution $\mathit{sol}'$. The moves performed depend on the shapers used in the switches, as follows. When several moves are possible, \textit{GenerateNeighbor} selects randomly with a uniform distribution between them.
+ 
+\begin{itemize}
+	\item[TAS]\textit{GenerateNeighbor} uses two moves for TAS streams: \emph{change route} and \emph{change offset}. \emph{Change route} selects randomly a TAS stream \s and assigns a random route from $R_s$, restricted by $k_{\mathit{paths}}$. \emph{Change offset} selects a random TAS stream \s{} and assigns it a random offset $s_f^l.\phi$, restricted by its feasible regions. Note that the GCLs for TAS are \emph{constructed} using the GRASP method from~\cite{pop2022ton}, given the routes and offsets.
+	
+	\item[ATS and CBS]For ATS and CBS streams, \textit{GenerateNeighbor} uses two moves: \emph{change route} and \emph{change priority}. The \emph{change route} move works similar to TAS. In addition, we also use a \textit{change priority} move that randomly selects a stream \s{} and assigns it a random priority $\s.k \in K$. 
+	
+	\item[Multi-CQF]The route of a Multi-CQF stream can also be rerouted with a \emph{change route} move. In addition, we also employ a \textit{change queue} move. Thus, for a given route, we modify a queue assignment for one of the links in the route. Hence, we pick a random stream to apply this move and then we pick a random link along its current route. For the egress port corresponding to that link, we change randomly the queue assignment of the stream, keeping the stream in the same priority group.
+
+\end{itemize}

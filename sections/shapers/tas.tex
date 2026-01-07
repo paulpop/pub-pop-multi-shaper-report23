@@ -1,0 +1,181 @@
+\subsubsection{Time-Aware shaper}
+\label{sec:tas}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.85\linewidth]{figures/tas.pdf}
+    \caption{TAS switch model, including a GCL.}
+    \label{fig:tas}
+\end{figure}
+
+Utilizing the global network clock, \IEEE{802.1Qbv} defines a Time Aware Shaper (TAS), which enables scheduling of high priority traffic, see \autoref{fig:tas} for the TAS switch architecture. We denote with $N_{\textrm{TAS}}$ the number of TAS queues, in this case, 7. \ac{tas} controls a gate for each queue. Frames in a queue are only eligible for transmission if the queue gate is open. Every queue of the egress port has an associated gate. Interference from lower priority traffic is prevented by closing the gates of the remaining queues. When the egress port is idle, the next frame is selected for transmission from the queue with highest priority among the queues with open gates. Opening queues in a mutually-exclusive fashion, allows for full control of frame forwarding.
+
+A \ac{gcl} defines for each egress port, when the queue gates are open and closed. Non-determinism could occur due to interference with other streams in the TAS queues. When a frame is scheduled for transmission on a link in a given time interval, the corresponding \ac{gcl} is set to open the associated gate in that interval. Each \ac{gcl} has a temporal granularity which we refer to as the \emph{macrotick}. For simplicity, and without loss of generality, we assume that all \acp{gcl} have a macrotick of \mus{1}.
+
+The \acp{gcl} for all egress ports make up a deterministic schedule of when to send TAS frames on links. Because of the periodic nature of streams, the \acp{gcl} have a certain cycle time after which they start over from the beginning. Consequently, the corresponding schedule repeats after this cycle duration, which in our case is the hyperperiod $H$.
+
+% The priority of a stream shaped with TAS represents the TAS queue to which the stream is assigned, i.e., $\s[i][\l].\tau \equiv \s.k$. If a priority is not specified, then the configuration decision will have the freedom to optimize the stream to TAS queue assignment in the switches along the route of the stream. 
+
+Several scheduling approaches have been proposed in the literature to synthesize the \acp{gcl}~\cite{TSNSchedulingSurvey2022}. We use the scheduling approach from~\cite{pop2022ton} to synthesize the \acp{gcl} for the TAS streams, which uses constructive heuristics to synthesize ``feasible schedules''. The detailed feasibility constraints are presented formally in~\cite{Raagaard:2017aa}. Here, we introduce them informally and label them collectively as \textbf{(C2)~TAS Schedule Feasibility Constraints}.
+
+% schedule the streams shaped with TAS. There are several algorithms presented in~\cite{pop2022ton}, such as, As-Soon-As-Possible (ASAP), As-Late-As-Possible (ALAP), and a Greedy Randomized Adaptive Search Procedure (GRASP) metaheuristic.
+
+According to~\cite{pop2022ton}, a schedule must satisfy certain constraints in order to ensure feasibility, see \autoref{sec:tas-ilp} the formal definitions: 
+
+\emph{(a) Physical Property}: The solution space for feasible schedules is limited by physical networking properties.
+
+\emph{(b) Link Congestion}: A data link is limited by its hardware to only transmit a single frame at a time, i.e., frames on the same link cannot overlap in the time domain. The link can be seen as a critical section, that can only be occupied by a single frame at a time. 
+
+\emph{(c) Stream Transmission}: A switch cannot forward a frame until the entire frame has been buffered in the switch. This introduces a forwarding delay for each hop from source to destination. Due to the small synchronization error of the clocks between devices, the exact time when the entire frame has been received in a particular switch is unknown. Consequently, the time for forwarding the frame on the next link should take into account the worst-case synchronization error, $\delta$. 
+
+\emph{(d) FIFO Queuing}: Frames are selected from egress port queues in a FIFO fashion, i.e., frames in a queue should be forwarded in the same order they arrive in. There could be other physical properties related to the queues, for instance the maximum number of queued frames. However, for simplicity we assume that there is no limit on the queue size.
+
+\emph{(e) Deterministic Queues}: When a frame is scheduled to be transmitted on a link in a given time interval, the corresponding \ac{gcl} is defined to open the associated gate in that interval. Suppose something goes wrong, so the frame is not fully received, or is not the first frame in the queue as expected. Then the link transmits the wrong frame or remains idle when it should be transmitting. Consequently, non-determinism is introduced, which means timeliness is compromised. Non-determinism can occur in the queues in two scenarios: (i) Frames arriving on different ingress ports are scheduled to arrive at roughly the same time. Due to the clock synchronization error, the order in which frames are queued is non-deterministic, and could vary from period to period. (ii) If a frame is lost for some reason, it of course introduces non-determinism for that particular stream, but it could also affect frames of other streams if they are in the same queue. To enforce determinism, queue-sharing streams should be scheduled carefully. Frames of such streams must be scheduled so their arrival times are so far apart that the arrival order is deterministic even with the maximal clock synchronization error $\delta$, and such that only frames of one of the streams are present in the queue at a time. Analogously to the \emph{link congestion} property, a queue can be considered a critical section, which can only be occupied by frames from a single stream at a time. With these constraints, the frame offsets $\f.\phi$ are equivalent to the TAS \acp{gcl}. 
+
+The worst-case end-to-end delay (E2E) of a TAS stream is found from its schedule. Regardless of the \ac{gcl} synthesis approach used, the $\ete$ is defined as:
+
+\begin{equation}\label{eq:wcd-tas}
+    \ete(r_s) = \f[f][l].\phi + \frac{s_f^l.L}{\epsilon_{u,v}.\mathit{b}} + \epsilon_{u,v}.d,~r_s^l.\varepsilon \equiv \epsilon_{u,v} \land s.v_d \equiv v,
+\end{equation}
+
+\noindent i.e., the E2E for a TAS stream \s{} is the time it is received at the destination \ac{es} $v_d$ relative to the time it was sent from the sending \ac{es} at the beginning of the current period $\s.T$. This is calculated as the offset $\f[f][l].\phi$ when the frame $\f[f][l]$ is sent on the last link of the route 
+ $r_s$ to the destination, plus the transmission time and the link delay.
+
+%\subsubsection*{Feasible TAS regions}
+
+% We propose the concept of ``feasible regions'' for the transmission of TAS streams. We use this concept for enforcing the deterministic transmission constraints during the creation of the GCLs. The feasible regions are used in the \emph{ScheduleTASFlow} function when the GLCs are updated for the TAS stream that is being scheduled.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{cccccccc}
+stream  & $v_s$  & $v_d$  & $r_s$   & $T$       & $D$       & $L$                 & frames no. \\ \hline
+1 & $ES_1$ & $ES_3$ & $r_1$ & \mus{100} & \mus{100} & 1,500 B                 & 1   \\
+2 & $ES_2$ & $ES_3$ & $r_2$ & \mus{150} & \mus{150} & 4,500 B & 3  
+\end{tabular}
+\caption{Application model for the schedule example: Set of \ac{tas} streams \ensuremath{\Fset_{\textrm{TAS}}} with corresponding attributes.}
+\label{tab:application_model}
+\end{table}
+
+\begin{figure}[!h]
+\centering
+	\begin{subfigure}{\linewidth}
+      \centering
+      \bgroup
+      \setlength\tabcolsep{0.1cm}
+      \begin{tabular}{l|ccccccccccccc}
+             & $t_0$ & $t_1$ & $t_2$ & $t_3$ & $t_4$ & $t_5$ & $t_6$ & $t_7$ & $t_8$ & $t_9$ & $t_{10}$ & $t_{11}$ & $t_{12}$ \\ \hline
+      queue 1  & 0     & 1     & 0     & 0     & 0     & 0     & 1     & 0     & 0     & 0     & 1        & 0        & 0        \\
+      queue 2  & 0     & 0     & 1     & 0     & 1     & 0     & 0     & 0     & 1     & 0     & 0        & 1        & 0        \\
+      queue 3  & 1     & 0     & 0     & 1     & 0     & 1     & 0     & 1     & 0     & 1     & 0        & 0        & 1        \\
+      \ldots &      &      &      &      &      &      & \hspace{-0.2cm} \ldots \hspace{-0.2cm}     &      &      &      &         &         &         \\
+      queue 8  & 1     & 0     & 0     & 1     & 0     & 1     & 0     & 1     & 0     & 1     & 0        & 0        & 1       
+      \end{tabular}
+      \egroup
+      \caption{\ac{gcl} for egress port $\epsilon_{SW_1, ES_3}$}
+      \label{tab:gcl_sample}
+	\end{subfigure}
+	\\
+	\begin{subfigure}{\linewidth}
+      \centering
+      \includegraphics[width=\textwidth]{figures/tsn-tt-example-schedule}
+	   \caption{Example schedule}
+      \label{fig:sample_schedule}
+	\end{subfigure}
+   \caption{Example \ac{gcl} and schedule; \autoref{tab:gcl_sample} corresponds to row $\epsilon_{SW_1, ES_3}$ in \autoref{fig:sample_schedule}.}
+   \label{fig:sample}
+\end{figure}
+
+% Remember that \acp{gcl} for all egress ports make up a deterministic schedule of when to send \ac{tas} frames on links, and which repeats with a hyperperiod. 
+
+\autoref{fig:sample_schedule} shows a schedule for transmitting the frames of streams 1 and 2 from \autoref{tab:application_model} illustrated as a variant of a Gantt chart. The schedule uses \autoref{tab:gcl_sample} as GCL for egress port $\epsilon_{SW_1, ES_3}$.
+The horizontal axis represents the time dimension, that is, when frames are transmitted. The vertical axis represents links and queues.
+A box represents the transmission of a frame on a link. For instance, the box labeled ``s.f'' means the frame \f[f][] of stream \s{}.
+
+% on the row for \l[ES_1, SW_1] represents transmission of \f[1,1][{\l[ES_1, SW_1]}].
+% In the figure, \s[1] is assigned to the first queue of \l[SW_1, ES_3], and \s[2] to the second, corresponding to $\s[1][{\l[SW_1, ES_3]}].\tau = 1$ and $\s[2][{\l[SW_1, ES_3]}].\tau = 2$.
+The thin rows below link $\epsilon_{SW_1, ES_3}$ illustrate when frames are in the queues of egress port $\epsilon_{SW_1, ES_3}$. A frame is in a queue from the time transmission is initiated on the previous link, until the time transmission is initiated on the egress port associated with the queue. %Hence, in \autoref{fig:sample_schedule}, \f[1,1][] is in $q_1$ of egress port \l[SW_1, ES_3] from $t_0$ until $t_1$ where transmission of \f[1,1][{\l[SW_1, ES_3]}] is initiated.
+
+Stream~1, with period \mus{100}, has three repetitions within the hyperperiod of \mus{300}, while stream~2, with period \mus{150}, has two repetitions.
+Notice, how the start time of a frame is at the same offset in each period.
+The model does not allow for different $\phi$ values in different repetitions.
+% For instance, $\f[1,1][{\l[ES_1, SW_1]}]$ is transmitted at times \mus{0}, \mus{100}, and \mus{200}, corresponding to $\f[1,1][{\l[ES_1, SW_1]}].\phi = \mus{0}$. 
+There is an equivalence between the set of \acp{gcl} for all egress ports and a schedule like the one presented in \autoref{fig:sample_schedule}.
+That is, a set of \acp{gcl} can be constructed from a schedule and vice versa.
+
+% Given queue assignments $\s[i][\l].\tau$ for each stream instance, and a partial GCL schedule $S'$ of previously scheduled streams, stream \s{} should be scheduled such that the schedule remains feasible, and the end-to-end latency is minimized. Let us explain the method for determining the feasible regions for the offsets of \s.
+
+\begin{comment}
+The feasible region for $\f.\phi$ is a set of intervals where \f{} can be scheduled without violating the feasibility of the existing partial schedule, $S'$. For any point in time $t$ in the feasible region for $\f.\phi$, the following three conditions hold:
+\begin{enumerate}
+   \item The link \l{} is available in the interval $[t; t + \f.L ]$, i.e., no frames in $S'$ are transmitted on the link in this interval. \label{feasible_region_1}
+   \item The assigned queue in egress port \l{} is available at time $t$. If other frames, arriving from different devices than \f, are occupying the queue, the distance to such queue occupation should be at least $\delta$ to account for the synchronization error. \label{feasible_region_2}
+   \item Similarly, the assigned queue in the receiving egress port \l[v_b, v_c] is available at time $t$, and also here there should be a distance of $\delta$ to all queue occupations caused by frames arriving from other devices than $v_a$. \label{feasible_region_3}
+\end{enumerate}
+
+\begin{figure}[t]
+	\centering
+   \begin{subfigure}{\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{figures/solution-block_intervals_q1}
+      \caption{Feasible regions using $q_1$ in egress port \l[SW_1, ES_3]. Notice the $\delta$-sized padding before and after queue occupations.}
+      \label{fig:block_intervals_q1}
+   \end{subfigure}
+   \begin{subfigure}{\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{figures/solution-block_intervals_q2}
+      \caption{Feasible regions using $q_2$ in egress port \l[SW_1, ES_3].}
+      \label{fig:block_intervals_q2}
+   \end{subfigure}
+	\caption{Feasible region for \f[2,1][{\l[ES_2, SW_1]}] and \f[2,1][{\l[SW_1, ES_3]}], when considering the entire hyperperiod for different queue assignments. White boxes mark the feasible intervals.}
+	\label{fig:block_intervals}
+\end{figure}
+
+\autoref{fig:block_intervals} shows the feasible regions for \s[2] of the running example.
+In this scenario, \s[1] has already been scheduled, i.e., $S' = \{ \s[1] \}$. Each of the frames in \s[2] must be scheduled without conflicting with \s[1].
+White boxes mark feasible offset intervals, and grayed-out areas depict infeasible intervals. \autoref{fig:block_intervals_q1} shows the feasible regions for \f[2,1][{\l[ES_2, SW_1]}] and \f[2,1][{\l[SW_1, ES_3]}] when \s[2] shares queue $q_1$ in \l[SW_1, ES_3] with \s[1].
+\autoref{fig:block_intervals_q2} shows the same feasible regions when \s[2] is assigned its own queue, $q_2$.
+
+The figures illustrate how already scheduled frames in $S'$ leave holes in the feasible regions for frames that are still waiting to be scheduled.
+It is apparent that the feasible region of a frame is highly dependent on the availability of its own queue, as well as the availability of the queue it is about to be forwarded into.
+If frames share the same queue, gaps are even larger to prevent streams from being queued at the same time.
+
+Condition (\ref{feasible_region_1}) enforces the \emph{link congestion} property, i.e., that frames on the same link cannot overlap in the time domain. The purpose of condition (\ref{feasible_region_2}) and (\ref{feasible_region_3}) is related to the \emph{deterministic queue} requirement, i.e., frames passing through the same queue must be scheduled so their arrival times are so far apart that the arrival order is deterministic even with the maximal clock synchronization error, and such that only frames of one of the streams are present in the queue at a time. Condition (\ref{feasible_region_2}) ensures that the assigned queue in egress port \l{} is available when \f{} is scheduled to leave the queue, and condition (\ref{feasible_region_3}) ensures that the queue of egress port \l[v_b, v_c] is available when \f{} is scheduled to enter.
+
+However, the two conditions are not sufficient to meet the \emph{deterministic queue} requirement. It is not ensured that the queue remains available in the entire interval, from the time the frame enters the queue, until it leaves. Frame \f[i,m][] is queued in device $v_b$ in the interval $[ \f.\phi; \f[i,m][{\l[v_b, v_c]}].\phi]$. Consequently, there are cases where frames are scheduled within their feasible regions, but still result in infeasible schedules. The blue frames of \autoref{fig:block_intervals_q1} illustrate such a case, where the two streams use $q_1$ at the same time. If they use different queues, like in \autoref{fig:block_intervals_q2}, then the schedule is feasible. Also, note that the feasible regions do not consider other frames of \s, hence the feasible regions do not prevent that, for instance, two frames of \s{} overlap in the time domain.
+
+Scheduling a frame, \f, means determining the offset, $\f.\phi$, within its period. Because a frame is repeated multiple times within the hyperperiod, a valid offset must be in the feasible region in every repetition. Therefore, the feasible region is divided into segments, one for each repetition within the hyperperiod. The notation denotes the set of repetitions, $A$, within the hyperperiod:
+\begin{equation}
+   A = \left \{0, 1, \ldots, \tfrac{\mathit{hp}}{\s.T} - 1 \right \},
+\end{equation}
+where $\mathit{hp}$ denotes the hyperperiod for all streams in $S' \cup \{ \s \}$.
+
+We let $\Phi_{\alpha}(\f, S')$ denote a single segment, $\alpha \in A$, of the feasible region of $\f.\phi$, given the partial schedule $S'$. Intersecting all segments yields the subset of intervals present in every segment, i.e., offsets resulting in a feasible solution in every repetition within the hyperperiod. We denote the intersection $\Phi_{\cap} (\f, S')$ and formally define it in \autoref{eq:Phi_cap}:
+\begin{equation}
+   \Phi_{\cap} \left (\f, S' \right ) = \bigcap_{\alpha \in A} \Phi_{\alpha} \left (\f, S' \right) \label{eq:Phi_cap} \cap [0,  \s.T - \f.L].
+\end{equation}
+Any frame must be fully transmitted within its period. Hence, an interval corresponding to the duration of the frame has been removed from the end of the feasible region.
+
+\autoref{fig:Phi} shows the calculation of $\Phi_{\cap}$ for the feasible regions related to queue assignment $q_1$ and $q_2$. The upper half of each row is the feasible region for $q_1$, and the lower half is for $q_2$.
+\begin{figure}[t]
+	\centering
+	\begin{subfigure}{\textwidth}
+      \centering
+	   \includegraphics[width=0.90\linewidth]{figures/solution-Phi_ES2_SW1}
+	   \caption{Feasible region for \f[2,1][{\l[ES_2, SW_1]}].}
+      \label{fig:Phi_ES2_SW1}
+	\end{subfigure}
+	\begin{subfigure}{\textwidth}
+      \centering
+	   \includegraphics[width=0.90\linewidth]{figures/solution-Phi_SW1_ES3}
+	   \caption{Feasible region for \f[2,1][{\l[SW_1, ES_3]}].}
+      \label{fig:Phi_SW2_ES3}
+	\end{subfigure}
+	\caption{Feasible regions for \s[2] on $q_1$ and $q_2$, when considering individual segments and the intersection.}
+	\label{fig:Phi}
+\end{figure}
+
+It shows the feasible region of frames \f[2,1][{\l[ES_2, SW_1]}] and \f[2,1][{\l[SW_1, ES_3]}] for the individual segments, as well as the intersected intervals. Because all three frames of stream \s[2] have the same duration, the feasible regions are identical for \f[2,2][] and \f[2,3][].
+
+With the definition of feasible regions, the problem of scheduling \s{} reduces to choosing an offset for every frame, \f, of \s{} such that the offset is in $\Phi_{\cap}(\f, S')$, while ensuring that the \emph{deterministic queue} requirement is satisfied, and that the individual frames of \s{} do not conflict with each other. 
+
+\end{comment}

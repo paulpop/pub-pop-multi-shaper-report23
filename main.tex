@@ -1,0 +1,231 @@
+\documentclass[a4paper]{article}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{commath}
+\usepackage[nohyperlinks]{acronym}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\usepackage{xcolor}
+%\usepackage{mathptmx}
+\usepackage[hidelinks]{hyperref}
+\DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
+
+\usepackage{xargs}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{siunitx}
+\usepackage{listings}
+\usepackage{color}
+\usepackage{titlesec}
+\usepackage{titling}
+\usepackage{changepage}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{enumitem}
+%\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tocloft}
+\usepackage{setspace}
+\usepackage{multirow}
+\usepackage{titling}
+\usepackage{float}
+\usepackage{comment}
+\usepackage{booktabs}
+\usepackage{indentfirst}
+\usepackage{lscape}
+\usepackage{booktabs,caption}
+\usepackage[flushleft]{threeparttable}
+\usepackage[english]{nomencl}
+\usepackage{xcolor}
+\usepackage{lipsum}
+\usepackage{awesomebox}
+\usepackage{svg}
+\usepackage{pdfpages}
+\usepackage{wrapfig}
+\usepackage{multicol}
+\usepackage{authblk}
+\usepackage{IEEEtrantools}
+
+% % Algorithms
+% \usepackage{setspace}
+% \usepackage{algorithm2e}
+% \RestyleAlgo{ruled}
+% %% This is needed if you want to add comments in
+% %% your algorithm with \Comment
+% \SetKwComment{Comment}{/* }{ */}
+
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\def\sectionautorefname{Sect.}
+\def\subsectionautorefname{Sect.}
+\def\subsubsectionautorefname{Sect.}
+%\renewcommand{\algorithmautorefname}{Alg.}
+\newcommand{\algorithmautorefname}{Alg.}
+\renewcommand*{\figureautorefname}{Fig.}
+\def\equationautorefname#1#2\null{%
+  Eq.#1(#2\null)%
+}
+%
+\newlist{steps}{enumerate}{1}
+\setlist[steps, 1]{leftmargin=1.5cm,label = Step \arabic*:}
+\renewcommand{\headrulewidth}{1pt}
+\renewcommand{\footrulewidth}{1pt}
+
+%
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+% Comments
+\usepackage{todonotes}
+\presetkeys{todonotes}{inline, backgroundcolor=yellow, linecolor=black}{}
+\newcommand{\Konstantinos}[1]{\todo[backgroundcolor=yellow]{{\bf Konstantinos:} #1}}
+\newcommand{\Paul}[1]{\todo[backgroundcolor=green]{{\bf Paul:} #1}}
+\newcommand{\Note}[1]{\todo[backgroundcolor=lightgray]{{\bf Note:} #1}}
+
+\usepackage{abstract}
+\renewcommand{\abstractname}{}    % clear the title
+\renewcommand{\absnamepos}{empty} % originally center
+
+%TODO: remove not needed
+\newcommand{\Graph}{\mathcal{G}}
+\newcommand{\Vset}{\mathcal{V}}
+\newcommand{\ESset}{\mathcal{ES}}
+\newcommand{\es}[1]{ES_{#1}}
+\newcommand{\BRset}{\mathcal{SW}}
+\newcommand{\br}[1]{SW_{#1}}
+\newcommand{\Eset}{\mathcal{E}}
+\newcommand{\DLset}{\mathcal{DL}}
+\newcommand{\Rset}{\mathcal{R}}
+\newcommand{\Rate}{\mathit{Rate}}
+\newcommand{\Fset}{\mathcal{S}}
+\newcommand{\FlowInstancesSet}{\mathcal{I}}
+\newcommand{\avb}{\mathit{AVB}}
+\newcommand{\maxQ}{\mathit{max}_\mathit{Q}}
+\newcommand{\GCLset}{\mathit{S}}
+\newcommand{\slopes}{\mathit{Slopes}}
+\newcommand{\idle}{\mathit{idle}}
+\newcommand{\sending}{\mathit{sending}}
+\newcommand{\slope}{\mathit{slope}}
+\newcommand{\cost}{\mathit{Cost}}
+\newcommand{\deadline}{\mathit{deadline}}
+\newcommand{\wcd}{\mathit{WCD}}
+\newcommand{\ete}{\mathit{E2E}}
+\newcommand{\NDgrasp}{\mathit{ND}_\mathit{GRASP}}
+\newcommand{\Hasap}{\mathit{ASAP}}
+\newcommand{\Sgrasp}{\mathit{S}_{\mathit{GRASP}}}
+
+\newcommand{\GCL}{\text{GCL}}
+\newcommand{\TAS}{\text{TAS}}
+\newcommand{\SP}{\text{SP}}
+\newcommand{\ATS}{\text{ATS}}
+\newcommand{\CBS}{\text{CBS}}
+\newcommand{\TT}{\text{TT}}
+\newcommand{\M}{\text{M}}
+\newcommand{\NP}{\text{NP}}
+\newcommand{\GB}{\text{GB}}
+%\newcommand{\Pr}{\text{Pr}}
+\newcommand{\F}{\text{F}}
+\newcommand{\NF}{\text{NF}}
+\newcommand{\link}{\text{link}}
+\newcommand{\TDMA}{\text{TDMA}}
+\newcommand{\BE}{\text{BE}}
+\newcommand{\LP}{\text{LP}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+\newtheorem{proof}{Proof}
+\newtheorem{corollary}{Corollary}
+
+
+\renewcommand{\vec}[1]{\mbox{\boldmath$#1$}}
+
+%% MACROS 
+\newcommand{\IEEE}[1]{IEEE #1}
+\newcommand{\mus}[1]{\SI{#1}{\micro\second}}
+\newcommand{\ms}[1]{\SI{#1}{\milli\second}}
+%\renewcommandx{\l}[1][1=\epsilon_{u,v}]{\ensuremath{#1}}
+\renewcommandx{\l}[1][1=l]{\ensuremath{#1}}
+%\newcommandx{\f}[3][1={i,m}, 2={\l}, 3=f]{\ensuremath{#3_{#1}^{#2}}}
+\newcommandx{\f}[3][1={f}, 2={\l}, 3=s]{\ensuremath{#3_{#1}^{#2}}}
+%\renewcommandx{\s}[3][1={i}, 2={}, 3=s]{\ensuremath{#3_{#1}^{#2}}}
+%\newcommandx{\s}[3][1={i}, 2={}, 3=s]{\ensuremath{#3_{#1}^{#2}}}
+\newcommandx{\s}[3][1={}, 2={}, 3=s]{\ensuremath{#3_{#1}^{#2}}}
+\newcommand{\Kappa}{\mathrm{K}}
+\newcommand{\lbound}[1]{\ensuremath{\underline{#1}}}
+\newcommand{\ubound}[1]{\ensuremath{\overline{#1}}}
+\newcommand{\lsup}[1]{^{\mbox{\normalsize$#1$}}}
+
+\usepackage{minitoc}
+
+\begin{document}
+
+\title{Configuration of Multi-Shaper Time-Sensitive Networking (TSN) for Industrial Applications}
+% \author{authors\\
+% DTU Compute, Technical University of Denmark\\
+% Email: \{paupo\}@dtu.dk}
+
+\author[1]{Konstantinos Alexandris}
+\author[2]{Paul Pop}
+\affil[1]{Huawei Technologies Duesseldorf GmbH, Munich, Germany}
+\affil[2]{Technical University of Denmark}
+
+\maketitle
+
+\begin{abstract}
+
+\textbf{Executive summary:} Time-Sensitive Networking (TSN) is a task group of the IEEE 802.1 standardization working group (WG) developing the IEEE 802.1 TSN communication standards. TSN is developing a ``toolbox'' of many standards to provide support for enabling the separation of critical and non-critical traffic, the timeliness and dependability, e.g., reliability, fault-tolerance, and security, of critical traffic. TSN has proposed several shapers, e.g., Time Aware Shaper (TAS, 802.1Qbv), Asynchronous Traffic Shaping (ATS, 802.1Qcr), Credit Based Shaper (CBS, 802.1Qav) and Cyclic Queuing and Forwarding (CQF, 802.1Qch). The shapers have their advantages and disadvantages, and can be used in isolation or in combination to address the varied timing requirements of industrial application streams. TSN standards have a large number of ``configuration knobs'' that can be adjusted to tailor the behavior of the system. For example, the following decisions have to be considered: the routing of streams, the assignment of stream priorities (ATS, CQF) and of streams to the egress port queues, the Gate Control Lists (GCLs) for TAS, the idle and send slopes for CBS. There is very limited work on how to analyze and configure shaper combinations. In this paper\footnote{We will refer to this report as a ``paper'', since the plan is to write an article based on these findings.}, we are interested in the configuration optimization of multi-shaper TSN networks, targeting the TAS+CBS, TAS+ATS, TAS+ATS+CBS and TAS+CQF combinations. First, we propose multi-shaper integration approaches, focusing on a novel delay analysis for TAS+ATS using closed-form expressions, and an approach to integrate TAS and CQF by placing constraints on TAS scheduling. Then, we formulate the combinatorial optimization problems of configuring multi-shaper TSN networks and we also propose a solution based on a Simulated Annealing metaheuristic. The proposed solutions are evaluated on large realistic test cases, up to tens of thousands of streams and devices. We also present comprehensive evaluation results comparing the multi-shaper combinations considered, and discuss their advantages and disadvantages. The quantitative and qualitative evaluations in the paper can support researchers and practitioners in choosing the right shaper combinations for their particular use cases.
+
+
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+\listoffigures
+\listoftables
+\newpage
+
+\input{acron}
+\input{sections/01_Introduction.tex}
+\input{sections/02_Models.tex}
+\input{sections/04_Integration.tex}
+\input{sections/03_Problem.tex}
+\input{sections/05_Optimization.tex}
+\input{sections/06_Evaluation.tex}
+\input{sections/07_Conclusions.tex}
+\clearpage
+\input{sections/Appendix.tex}
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{IEEEabrv,biblo}
+
+\end{document}

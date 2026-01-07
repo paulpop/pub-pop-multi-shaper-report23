@@ -1,0 +1,125 @@
+\subsection{TAS and CBS Integration} 
+\label{sec:tas-cbs}
+
+The integration of TAS and CBS is done based on the work in~\cite{pop2022ton, zhao2022quantitative}. The switch model considered is depicted in \autoref{fig:tas-cbs}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.90\linewidth]{figures/tas-cbs.pdf}
+    \caption{TAS+CBS switch model.}
+    \label{fig:tas-cbs}
+\end{figure}
+
+The scheduling of a TAS stream is done according to the algorithms in~\cite{pop2022ton}, which take into account AVB streams. As mentioned, the worst-case end-to-end delay (E2E) of a TAS stream is found from its schedule, see \autoref{sec:tas}. The worst-case delays of AVB streams (handled with the CBS shaper) are determined using the equations in~\cite{zhao2022quantitative}. The main findings from~\cite{pop2022ton, zhao2022quantitative} will not be repeated here\footnote{Note that for the paper published based on this report, it may be useful to include briefly the main findings, to make the paper self-contained.}.
+
+\begin{comment}
+	
+%TODO: decide we should cover this NC finding in more details
+
+\subsubsection{Network Calculus Background}
+
+Network Calculus (NC) is another method used to find upper bounds on End-to-End latency and jitter as well as an upper bound on the backlog.
+This analysis is presented in \cite{LeBoudec01}.
+
+NC is a mathematical way to analyze networks by constructing curves over various part of the network.
+By constructing an arrival curve, $\alpha (t)$ describing the upper bound of the input to the system as well as a service curve, $\beta (t)$ describing the lower bound of the service provided by the system, it is possible to find bounds on delay, jitter and backlog.
+
+An abstract example of a system is given in \autoref{fig:nc_system}:
+\begin{figure}[H]
+    \centering
+    \includegraphics[scale = 0.3]{figures/nc_system.png}
+    \caption{An abstract system model \cite{LeBoudec01}.}
+    \label{fig:nc_system}
+\end{figure}
+The figure depicts an abstract system with input $A(t)$ described by curve $\alpha$, the service provided by the system described by $\beta$ as well as the output described as $D(t)$.
+Example arrival and service curves are shown in \autoref{fig:curves}:
+\begin{figure}[H]
+    \centering
+    \includegraphics[scale = 0.3]{figures/curves.png}
+    \caption{Example arrival and service curves for the system presented in \autoref{fig:nc_system} \cite{LeBoudec01}.}
+    \label{fig:curves}
+\end{figure}
+
+The vertical distance between the arrival and service, $v(\alpha, \beta)$, describes the difference in bytes at a certain time, i.e.,how many bytes that are still in the system.
+I.e. $v(\alpha, \beta)$ describes the backlog of the system.
+An upper bound for the backlog can be found by maximizing $v(\alpha, \beta)$.
+
+The horizontal distance between the arrival and service, $h(\alpha, \beta)$, describes the difference in time between a certain number of bytes entering the system, and the same number of bytes receiving service. 
+I.e. $h(\alpha, \beta)$ describes the End-to-End delay.
+An upper bound for the End-to-End delay can be found by maximizing $h(\alpha, \beta)$.
+Note  that is however only works for systems preserving order, however since only FIFO queues are used in ATS this holds.
+
+And upper bound on the jitter can be found as the difference between the minimum End-to-End delay and the maximum End-to-End delay.
+
+\textbf{End-to-End Latency Upper Bounds}: Considering a stream $f$, its source of delay consists of: (i) Propagation delay $D_{\text{pro}}$, which is tightly related to the physical medium, and considered constant in this paper; (ii) Forwarding delay $D_{\text{fwd}}$ on the switch, which is the time interval from the time after the frame being fully received, to the time it arrives at the buffer located after the switching fabric. It is also generally considered constant; (iii) Queuing delay $d_{Q}(t)$ in the FIFO queue $Q$ for the egress port, which is a time-variant depending on the streams' contention on the port. The upper bound of queuing delay $D_{Q}$ can be calculated based on the Network Calculus theory~\cite{LeBoudec01}, see Appendix~\ref{sec:NC}. By constructing the input arrival curve $\alpha_{Q}(t)$ of aggregate streams before $Q$, which represents the upper envelope of streams arrival in any time interval, and the service curve $\beta_{Q}(t)$, which represents the service guarantee for these streams, the upper bound of queuing latency of any streams in the queue $Q$ can be calculated by the maximum horizontal deviation of $\alpha_{Q}(t)$ and $\beta_{Q}(t)$,
+\begin{equation}\label{maxDQ}
+	D_{Q,f}=D_Q=\text{h}\left(\alpha_Q(t),\beta_Q(t)\right),
+\end{equation}
+which is also the upper bound of delay for each stream $f$ in $Q$.
+Then, the upper bound of end-to-end delay of the stream $f$ is obtained by the sum of delays from the source ES to the destination ES along its route $R_f$,
+\begin{equation}\label{maxDe2e}
+	D_{\text{E2E},f}=\sum_{Q\in R_f}\left(D^Q_f+D_{\text{pro}}+D_{\text{fwd}}\right)-D_{\text{fwd}}.
+\end{equation}
+
+
+\subsubsection{Delay Analysis of TAS+CBS using NC}
+\label{sec:PA_TAS+CBS}
+\textbf{Service Curve $\beta_{Q_i[\M]}^{\CBS}(t)$ - CBS}: The service for AVB traffic in the TAS+CBS architecture depends not only on the leftover service after serving TT traffic, but also on the credit state controlled by CBS. AVB traffic with different classes competes for the remaining bandwidth. 
+When the gate for the AVB queue is open, the variation of associated credit is the same as in the case CBS is used individually, see Sect.~\ref{sec:CBS}. When the gate for the AVB queue is closed, i.e., during TT transmission, the credit is frozen. In particular, during GB, the gates for all AVB queues are open without any frame transmission, however. Then, the variation of credit during GB has two cases, frozen and non-frozen, which will impact the service for AVB traffic. 
+The service curve for AVB Class $M_i$ ($i\in [1,n_{\CBS}]$) in the corresponding queue $Q_i$ is given by~\cite{Zhao20},
+\begin{equation}\label{g:aggSerQ_AVB_TAS+CBS}
+	\beta_{Q_i[\M]}^{\CBS}(t)=
+	idSl_{i}\bigg[ t -\frac{\alpha_{[\M]}^{\TAS}(t)}{C} -
+	\frac{c_{i[\M]}^{\max}}{idSl_{i}} \bigg]_\uparrow^+,
+\end{equation}
+where $\M\in\{\F,\NF\}$ representing the choice of the credit state during GB (F --- frozen credit during GB; NF --- non-frozen credit during GB), $\alpha_{[\M]}^{\TAS}(t)=\{\alpha_{\TT}^{\TAS}(t),\alpha_{\TT+\GB}^{\TAS}(t)\}$ from Eq.~(\ref{g:alpha_TT}), and the credit upper bound $c_{i[\M]}^{\max}=\{c_i^{\max},\overline{c}_i^{\max}\}$ of AVB Class $M_i$. Here $c_i^{\max}$ is the credit upper bound when credit is considered frozen during GB, which equals to the credit upper bound (Eq.~(\ref{g:creditMaxF})) of CBS used individually, and $\overline{c}_i^{\max}$ is the credit upper bound when considering the non-frozen credit during GB
+
+% ,
+% \begin{equation}\label{g:creditMaxNF}
+% 	c_{i}(t)\leq idSl_{i}\cdot\frac{\sum_{j=1}^{i-1}c_{j}^{\min}-l_{>i}^{\max}-\sigma^{\GB}_{i}}{\tau^{\GB}_{i}+\sum_{j=1}^{i-1}idSl_{j}-C}=\overline{c}_i^{\max}.
+% \end{equation}
+% where $c_{j}^{\min}$ is the lower bound of credit of AVB Class $M_j$ (Eq.~(\ref{g:creditMin})), and $\sigma^{\GB}_{i}$ and $\tau^{\GB}_{i}$ are parameters of the linear upper envelope related to GB duration and satisfy $\forall s,t\in\mathbb{R}^+, s\leq t$, $C\cdot\Delta t_{\GB}(s,t)\leq \sigma^{\GB}_{i}+\tau^{\GB}_{i}\cdot(t-s-\Delta t_{\TT}(s,t))$, where $\Delta t_{\TT}(s,t)$ and $\Delta t_{\GB}(s,t)$ respectively represent duration of TT frames emission and of accumulative guard bands during the interval $(s,t]$.
+%
+% The choice of expressions of $\alpha_{[\M]}^{\TAS}(t)$ and $c_{i[\M]}^{\max}$ depends on the credit state during GB, as follows. %\Red{More details can be found from Theorems 1 and 3 in~\cite{Zhao20}.}
+% \begin{enumerate}[leftmargin=12pt]
+% 	\item[$\bullet$] M=F: There will be a GB before each TT window to prevent an AVB frame already in transmission interfering with TT traffic. Then, the time slot that AVB traffic cannot occupy will be enlarged to GB+TT. Moreover,
+% 	since credit is always frozen during GB+TT, the maximum credit value will not be affected by GB+TT time slots and equals the credit upper bound when using CBS individually. Here we take GB and TT slots as a whole and then have $\alpha_{[\M]}^{\TAS}(t)=\alpha_{\TT+\GB}^{\TAS}(t)$ (Eq.~(\ref{g:alpha_TT})), $c_{i[\M]}^{\max}=c_i^{\max}$ (Eq.~(\ref{g:creditMaxF})).
+% 	\item[$\bullet$] M=NF: Although there is a GB before each TT window, and no AVB traffic class can transmit during GB+TT, the credit of the corresponding AVB class will be increased during GB, however. Therefore, when deriving the service curve for AVB traffic, GB and TT slots cannot be taken as a whole as the maximum credit value will be affected by GB duration, which is not equal to the one in individually using CBS anymore.
+% 	Here we have $\alpha_{[\M]}^{\TAS}(t)=\alpha_{\TT}^{\TAS}(t)$ (Eq.~(\ref{g:alpha_TT})), $c_{i[\M]}^{\max}=\overline{c}_i^{\max}$ (Eq.~(\ref{g:creditMaxNF})).
+% \end{enumerate}
+
+
+\textbf{Input Arrival Curve $\alpha_{Q_i[\M]}^{\CBS}(t)$ - CBS}:
+Similar to the CBS used individually, the input arrival curve $\alpha_{Q_i[\M]}^{\CBS}(t)$ of aggregate AVB streams with priority $M_i$ before entering the corresponding queue $Q_i$ of the intermediate node is related to the total output arrival curve $\alpha^{*}_{Q_i^-[\M]}(t)$ of these streams in the preceding queues $Q_i^-$ connected to $Q_i$, to the shaping curve $\sigma^{\link}(t)$ of the physical link by taking all AVB streams from $Q_i^-$ to $Q_i$ as a group, and to the shaping curve $\sigma^{\CBS}_{Q_i[\M]}(t)$ (Eq.~(\ref{g:ShapingCur_TAS+CBS})) of CBS with the consideration of TAS influence,
+\begin{equation}\label{g:aggArr_AVB_TAS+CBS}
+	\begin{split}
+		\alpha_{Q_i[\M]}^{\CBS}\!(t)\!=\!\sum_{Q_i^-}\!&\left[\alpha\!^{*}_{Q_i^-[\M]}\!(t)\!\wedge\!\left(\!\sigma^{\link}\!(t)\!+\!l_{Q_i^-}^{\max}\!\right)\!\wedge\! \left(\!\sigma^{\CBS}_{Q_i^-[\M]}(t)\!+\!l_{Q_i^-}^{\max}\!\right)\!\right].
+	\end{split}
+\end{equation}
+where the calculation of $\alpha^{*}_{Q_i^-[\M]}(t)$ can refer to Eq.~(\ref{g:aggOutArr_AVB_CBS}), and the delay in $\delta_{D}^{Q_i^-}\!(t)$ is the delay upper bound $D_{Q_i^-[\M]}^{\CBS}$ of AVB Class $M_i$ traffic at queue $Q_i^-$.
+
+% The CBS shaping curve $\sigma^{\CBS}_{Q_i[\M]}(t)$ is also a non-greedy shaping curve, which is constructed as the upper envelope of output accumulated bits of AVB Class $i$ from $Q_i$ in any time interval.
+% %\Red{The detailed derivation of CBS shaping curve considering the influence of TAS can be found in \cite{Zhao20}.}
+% Its expression depends on the choice of the credit state during GB and is given by,~\footnote{The detailed derivations~\cite{Zhao20} of CBS service curve in Eq.~(\ref{g:aggSerQ_AVB_TAS+CBS}) under TAS+CBS, credit upper bounds $c_i^{\max}$ and $\overline{c}_i^{\max}$ for arbitrary number of AVB classes, expressions for $\sigma^{\GB}_{i}$ and $\tau^{\GB}_{i}$, and CBS shaping curve in Eq.~(\ref{g:ShapingCur_TAS+CBS}) are not the contributions of the paper. But they are concluded in the supplementary document with the uniform symbols: \url{https://zenodo.org/record/6378112\#.YjqQReeZNPY}.}
+% \begin{equation}\label{g:ShapingCur_TAS+CBS}
+% 	\sigma^{\CBS}_{Q_i[\M]}(t)=idSl_{i}\bigg[t-\frac{\beta^{\TAS}_{\TT}(t)}{C}+\frac{c_{i[\M]}^{\max}-c_{i}^{\min}}{idSl_{i}}\bigg]_\uparrow^+,
+% \end{equation}
+% where $\M\in\{\F,\NF\}$ represents the choice of the credit state during GB, $c_{i[\M]}^{\max}=\{c_i^{\max},\overline{c}_i^{\max}\}$ with $c_i^{\max}$ from Eq.~(\ref{g:creditMaxF}) and $\overline{c}_i^{\max}$ from Eq.~(\ref{g:creditMaxNF}), of which the expression selection depends on the credit state during GB, and $\beta_{\TT}^{\TAS}(t)$ represents the minimum amount of service obtained by TT traffic in any interval, and is given as follows,
+% \begin{equation}\label{g:StrSerTT}
+% 	\beta^{\TAS}_{\TT}\!(t)\!=\!
+% 	\mathop{\min}_{0\!\leq n\leq\! N_{\TT}\!-\!1}\!\left\{\sum_{m=n}^{n\!+\!N_{\TT}\!-\!1}\beta_{\TDMA}(t\!+\!t_0,L^{\TT}_{m})\!\right\},
+% \end{equation}
+% where
+% \begin{equation*}
+% 	\begin{split}
+% 		\beta_{\text{TDMA}}&(t, L)\!=\!C\!\cdot\! \max\bigg\{\bigg\lfloor\frac{t}{T_{\GCL}}\bigg\rfloor L, t\!-\!\bigg\lceil\frac{t}{T_{\GCL}}\bigg\rceil(T_{\GCL}-L)\bigg\},
+% 	\end{split}
+% \end{equation*}
+% and
+% \begin{equation*}
+% 	t_0\!=\!T_{\GCL}\!-\!L^{\TT}_{m}\!-\!o^{\TT}_{m}\!+\!o^{\TT}_{n\!-\!1}\!+\!L^{\TT}_{n\!-\!1}.
+% \end{equation*}
+%
+% By applying $\alpha_{Q_i[\M]}^{\CBS}(t)$ and $\beta_{Q_i[\M]}^{\CBS}(t)$ into Eq.~(\ref{maxDQ}) and Eq.~(\ref{maxBQ}), the upper bound of latency $D_{Q_i[\M]}^{\CBS}$ and backlog $B_{Q_i[\M]}^{\CBS}$ for AVB streams of Class $M_i$ passing through the queue $Q_i$ under the architecture TAS+CBS can be calculated for two cases of credit during GB, respectively.
+
+\end{comment}

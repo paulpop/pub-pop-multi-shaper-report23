@@ -1,0 +1,28 @@
+\subsubsection{Multi-CQF Switch Model}
+\label{sec:mcqf}
+
+\ac{cqf} is the original peristaltic shaper and uses only two queues. All CQF variants operate based on cycles of fixed length. In odd-numbered cycles, one queue buffers the frames received by the input port, and the other queue transmits the frames buffered in the queue of the last even cycle. In the even cycles, the roles of the queues are reversed. \ac{cqf} has to account for an end of cycle ``buffer dead time''. This is a time when no frames should be transmitted to guarantee that the last frame can be received before the cycle's end, see~\cite{MultiCQF2019} for details. \ac{csqf} introduces a third queue, called a ``tolerating queue'', besides transmitting and receiving queues. The tolerating queue is used for receiving the packets that arrive early due to delay variations. \ac{mcqf} goes one step further and introduces queues for each stream priority, and each such group of queues can have their own different cycle length, see the following discussion for details. An example \ac{mcqf} switch architecture is depicted in \autoref{fig:switch}, where we have 8 queues, from queue 7 to queue 0.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/cqf.pdf}
+    \caption{Multi-CQF switch model.}
+    \label{fig:switch}
+\end{figure}
+
+%For the Multi-CQF shaper, the priority attribute of a stream $\s.k$ has the meaning of  ``priority group''. 
+Each egress port of a \ac{mcqf} switch has a set of $N_{\textrm{CQF}}$ queues reserved for streams using Multi-CQF and form a set $K^{\prime} \subseteq K$ of priority groups. For the Multi-CQF shaper, a \emph{priority group} $k \in K^{\prime}$ is a grouping of CQF queues that share the same cycle length and are assigned a bandwidth fraction of the total link bandwidth. In the case of Multi-CQF, the priority $\s.k$ of a stream $\s$ denotes this priority group. Formally, each priority group~$k \in K^{\prime}$ consists of number $|Q_k|$ of CQF queues $Q_k$ (at least two, where $\sum_{k \in K^{\prime}} |Q_k| = N_{\textrm{CQF}}$ holds) and is assigned a bandwidth $Q_k.\mathit{b}$ and cycle length $||c_k||$. For each priority group $k$, we split the hypercycle into several cycles~$c_k \in C_k = \{0,\ldots, |C_k|-1\}$ with the same length $||c_k||$. We denote with $C_k$ the set of all cycles in a hypercycle for the priority group $k$ and with $|C_k|$ the number of such cycles in a hypercycle.
+
+The CQF queues in each priority group are controlled by a port control function and are served in a round-robin fashion. Thus, one active queue~$q \in Q_k$ is open for transmission and closed for reception, and the $|Q_k|-1$ inactive queues are only open for reception. The switching fabric receives streams from the ingress ports and forwards each stream to the corresponding egress port and queue, which are decided by our configuration approaches. The number of cycles a stream waits in a queue is \textit{relative} to the cycle it has been received and the cycle it will be forwarded. Without loss of generality, we assume that (i) the total bandwidth allocated to all priority groups cannot exceed the link bandwidth, (ii) the higher priority groups have a smaller cycle length, and (iii) the starting of cycles at the different nodes is the same and there is no offset. Under these assumptions, every CQF queue will empty before the end of its cycle\footnote{See the slides that accompany~\cite{MultiCQF2019}, \url{https://www.ieee802.org/1/files/public/docs2019/df-finn-multiple-CQF-slides-0919-v01.pdf}.}.
+
+We define a Multi-CQF configuration defined by the routing of streams and the assignment of streams to queues as \textit{feasible}, if the constraint \textbf{(C3)~Multi-CQF Link Capacity} is satisfied, see~\cite{alexandris2022configuration} for the formal definition of this constraint. Informally, this constraint enforces configurations to meet the priority groups' cycle-domain bandwidth limits. Each queue at a priority group in the architecture must only transmit less amount of data than its bandwidth in each cycle. For each priority group, the constraint is imposed on the streams that are transmitted via routes that include the link and the priority group.\\
+%TODO:check--add bandwidth constraint and update it with the current notations
+We define $\ete(r_s)$ for a Multi-CQF stream \s{} as follows:
+
+\begin{equation}
+    \ete\left(r_{s}\right) = \sum_{l=1}^{\left|r_{s}\right|} \left(r_{s}^{l}.\varepsilon.D_k+r_{s}^{l}.q' \label{eq:cqf-e2e}\right).
+\end{equation}
+
+The end-to-end delay is the sum of the cycle-domain propagation delay (how many cycles it takes to propagate the stream bits along the link medium) and the cycle shift (how many cycles the stream is delayed in the source node of the link). Assuming that each stream~$s$ will be transmitted via the route~$r_s$, each link assignment~$r_s^{l}$ carries the link delay~$r_s^{l}.\varepsilon.D_k$ and the associated queue~$r_s^{l}.q$. Note that a stream $s$ has an associated priority group $s.k$ and hence it can only be assigned the set of queues $Q_k$ of that priority group $k$. In \autoref{eq:cqf-e2e}, $q'$ denotes the number of cycles a stream is delayed in the queue $q$, from 1 to $|Q_k|$. In addition, all queues $q \in Q_k$ have the same cycle length $||c_k||$. The delay~$\epsilon_{u,v}.D_k$ specifies the link delay in cycles of length $||c_k||$ at priority group $k$ and is calculated using $\epsilon_{u,v}.D_k = \lceil \epsilon_{u,v}.d /||c_k|| \rceil$.
+
+%Thus, using the cycle shift and delay for each link assignment in $r_s$, we determine the worst-case end-to-end delay $E2E(r_s)$ of the stream $s$.

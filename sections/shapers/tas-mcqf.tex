@@ -1,0 +1,34 @@
+\subsection{TAS and Multi-CQF Integration} 
+\label{sec:tas-mcqf}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.90\linewidth]{figures/tas-mcqf.pdf}
+    \caption{TAS+Multi-CQF switch model.}
+    \label{fig:tas-mcqf}
+\end{figure}
+
+The TAS+Multi-CQF switch architecture considered is presented in \autoref{fig:tas-mcqf}. There are $N_{\textrm{TAS}}$ and $N_{\textrm{CQF}}$ queues in such a combined shaper. All queues use the TAS gating mechanism and the TAS queues are higher priority. No queues, including the Multi-CQF queues, can transmit when the gates are closed. 
+
+Remember that the $N_{\textrm{CQF}}$ queues reserved for CQF traffic form a set $K^{\prime}$ of ``priority groups''. On a given link $\epsilon$, the queues in a priority group $k \in K^{\prime}$ are guaranteed a bandwidth $Q_k.\mathit{b}$ during each of their cycle with the length $||c_k||$, see \autoref{sec:mcqf}. Without this bandwidth guarantee, the CQF queues cannot operate correctly. However, due to the integration of CQF queues with TAS queues, the transmission of higher priority TAS frames may affect the operation of the Multi-CQF shaper. 
+
+Remember that the TAS queues transmit in windows (when the TAS queues are open for transmission) and allow lower priority non-TAS queues to transmit during the gaps $\gamma_i$ when the TAS queues are closed and lower priority queues may open. Also, remember that all the gaps on a link $\varepsilon$ in a hyperperiod are denoted with $\Gamma_\varepsilon$.
+
+We integrate the TAS shaper with the Multi-CQF shaper by enforcing a ``time partitioning'' between the shapers, expressed formally a \textbf{(C4)~TAS and Multi-CQF Separation Constraints}: 
+%That is, the GCLs synthesized for the TAS shaper should guarantee that there are enough gaps in the schedule such that (i) each priority group $k$ gets its bandwidth within its cycle, and that (ii) the gaps are sufficiently large to accommodate the largest sized frame of a stream assigned to the priority group $k$. 
+% Formally, with the notations introduced so far, this can be expressed as:
+
+\begin{equation}\label{eq:tas-mcqf}
+\begin{split}
+& \forall~r_{s}^{l}.\varepsilon \equiv \epsilon_{u,v} \in E,~\forall~k \in K,~\forall~\s \in \Fset_{\textrm{CQF}},\\
+& \exists~\gamma_i \in \Gamma_{\varepsilon} \text{ with interval } \theta = c_k \cap \gamma_i\text{ such that:}\\
+& \text{(i) }\frac{||\theta||}{||c_k||} \ge \frac{Q_k.\mathit{b}}{\epsilon_{u,v}.\mathit{b}}\text{ and}\\
+& \text{(ii) }||\theta|| \cdot \epsilon_{u,v}.\mathit{b} \ge s_f.L.%, \forall~r_{s}^{l}.\varepsilon \in r_s.
+\end{split}
+\end{equation}
+
+In the above equation, the (i) first constraint says that there should be enough bandwidth in the cycle for the CQF queues of each priority group on each link and the (ii) second constraint says that the largest frame size of the CQF streams that go through that link should fit in the available duration when the CQF queues can transmit. %Note that we impose the first constraint on the TAS gaps on a link \l{} only if there are CQF streams that go through that link, otherwise we do not attempt to partition the bandwidth on that link between TAS and Multi-CQF queues.
+
+Of course, in addition to this constraint, the \acp{gcl} of TAS should fulfill the (C2) constraints discussed in \autoref{sec:tas}. 
+
+The $\ete(r_s)$ for TAS and for Multi-CQF streams under a combined TAS+\allowbreak Multi-CQF shaper are determined with the same equations from \autoref{sec:tas} and \autoref{sec:mcqf}, respectively, since the two shapers are isolated from each other.

@@ -1,0 +1,111 @@
+\subsection{TAS and ATS Integration} 
+\label{sec:tas-ats}
+
+The following section introduces a method for calculating worst-case delays in a combined TAS+ATS architecture as depicted in \autoref{fig:tas_ats}. We will name this method per-hop \textit{closed-form analysis} for ATS considering TAS interference. The analysis is an extension of the delay analysis described in \autoref{sec:ats}, but with an additional time stamp, as shown in \autoref{fig:ats_tas_delay}. 
+The figure shows three shared queues, $q_s$, $q_H$, and $q_L$ denoting the queue of the frame that is being analyzed, the queues of higher priority frames, and the queues of lower priority frames respectively.
+The bottom axis shows a time axis with seven important time stamps marked.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.9\linewidth]{figures/TAS_ATS.pdf}
+    \caption{TAS+ATS switch model.}
+    \label{fig:tas_ats}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{figures/ATS_TAS_delay.pdf}
+    \caption{Components of the TAS+ATS worst-case delay calculation.}
+    \label{fig:ats_tas_delay}
+\end{figure}
+
+The time stamps noted in \autoref{fig:ats_tas_delay}, corresponds to the time stamps in the ATS analysis described in section \autoref{sec:ats}, but with some slight modifications and the addition of the timestamp $t^{GO}$ (from ``Gate Open'').
+Let $f$ denote the frame of interest.
+Then the marked time stamps are:
+\begin{enumerate}
+    \item[$t^0$:] The beginning of a busy period, i.e.,the start of the analysis. 
+    A busy period is defined to start when $q_H \cup q_S$ transitions from being empty to being non-empty, and to end when $q_H \cup q_s$ goes back to being empty again.
+    As mentioned, the analysis is done during the busy period since that gives the worst-case scenario, and a worst-case delay found in a busy period is thus also valid for a non-busy period.
+    \item[$t^{PQ}$:] The arrival time of $f$ in its respective shared queue $q_S$.
+    \item[$t^{TX}$:] The time at which $f$ is the head-of-queue, and is ready to be transmitted from $q_S$ without being blocked from higher priority frames.
+    \item[$t^{GO}$:] The time at which the gate associated with queue $q_S$ is open and $f$ is transmitted.
+    \item[$t^{DQ}$:] The arrival time of $f$ in the shaped queue at the next node, $q_I$.
+    \item[$t^{HQ}$:] The time at which $f$ is head-of-queue in $q_I$.
+    \item[$t^{SO}$:] The time at which $f$ leaves $q_I$.
+\end{enumerate}
+The goal of the analysis is still to find the delay $d^{PQ,SO}$.
+
+%Let $||\gamma_i||$ denote the gate associated to the queue $q_i$.
+There are two additional delays added at time stamp $t^{GO}$ caused by the addition of gates.
+These delays are the time $f$ spends waiting for the gate of its queue to open, as well as the time taken to transmit all higher priority frames that might have accumulated while $f$ was waiting for the gate to open.
+The second concept of accumulated higher priority frames is shown in \autoref{fig:backlog}. Windows are marked as blue boxes in the GCL schedule row, the total size of higher priority frame backlog is marked with red in the second row, and a frame of interest is marked with green in the third row.
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{figures/backlog.pdf}
+    \caption{Accumulation of higher priority frame for a single hop with two GCL windows.}
+    \label{fig:backlog}
+\end{figure}
+\autoref{fig:backlog} highlights the delay caused to a frames due to a backlog of higher priority frames caused by GCL windows. 
+The first row shows a GCL with two TAS windows, $w_1$ and $w_2$. The second row shows the total size of higher priority frames that accumulated during the GCL. Finally, the bottom row shows the frame of interest, $f$, which is currently waiting to be transmitted. The frame of interest, $f$, is initially blocked by the window $w_1$, which is reserved for TAS traffic. In addition, higher priority frames accumulate during $w_1$. Frame $f$ cannot be sent in the gap between $w_1$ and $w_2$, since the accumulated higher priority frames take priority. During window $w_2$ higher priority frames continue to accumulate. Finally, after $w_2$ ends, the full backlog of higher priority frames can be sent, and $f$ can be sent immediately after. Accumulating lower priority frames cannot block $f$, and frames of the same priority also cannot block $f$, due to the FIFO nature of the shared queues, i.e., no frame of the same priority can overtake $f$ in a shared FIFO queue.
+
+For frame $f$ to be transmitted, it must find a \emph{gap} in the GCL which is long enough to transmit $f$, as well as the backlog of the higher priority frames. Let the windows $w_i$ in the GCL be indexed in order, and let $i \in W$ denote this set of indexes. Let the gaps in the GCL be indexed such that the gap $\gamma_i$ have the same index $i$ as the window $w_i$ immediately preceding it. Let the set of gaps for a link $\varepsilon$ within hyperperiod be denoted with $\Gamma_{\varepsilon}$.
+The concept if this indexing is shown in \autoref{fig:gcl_index}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/gcl_index.pdf}
+    \caption{Example timeline with windows and gaps.}
+    \label{fig:gcl_index}
+\end{figure}
+The figure shows GCL windows depicted as blue boxes, and GCL gaps depicted as green boxes. The indexing of the windows, $w_1, w_2, w_3$ is in order of starting time, and the indexing of the gaps $\gamma_1, \gamma_2, \gamma_3$, is the same as the window immediately before it. Note how the final gaps circles around to the front due to the cyclic nature of GCLs. Let %$W$ be all the windows in the hyperperiod and
+$|W|$ be the total number of windows in the hyperperiod, i.e., three in the example of \autoref{fig:gcl_index}.
+
+An upper bound for the accumulated backlog that can occur during any window, $w_i$, can be derived using the token-bucket emulation constraint as discussed in \autoref{sec:ats}:
+\begin{equation}
+    \sigma_i \leq \beta_H + R_H \cdot ||w_i||.
+\end{equation}
+Where $b_H$ and $r_H$ denote the burst and rate of all higher priority frames respectively, and $||w_i||$ is the duration of window $w_i$. Then, $\sigma_i$ is the upper bound of the size of the accumulation higher priority frames in $w_i$.
+
+In case a gap is too small to transmit all accumulated data, the duration used in the calculation of the total accumulated data is increased with the size of the next window and the gap between them. Let $||w_i||$ and $||\gamma_i||$ denote the duration of window and gap with index $i$, respectively, and let $\sigma_i$ denote the sum of the sizes of higher priority frames that accumulated during $w_i$. Then, in the case of gap $||\gamma_i||$ being too small to transmit all accumulated data, the total data received in the switch, not taking account what is transmitted in the gap is given by:
+\begin{equation}
+    \sigma_i \leq \beta_H + R_H \cdot \left(||w_i|| + ||\gamma_i|| + ||w_{i+1}||\right).
+\end{equation}
+
+Let $s_f$ be the frame of interest, and which is currently analyzed. For brevity, let us denote the frame with $f$ and with $l_f$ be the length of $f$, i.e., $s_f.L$, and let $j$ denote the index of some window which $f$ is initially waiting on when being received by the switch. Then, the worst-case delay caused by the GCL beginning at the window at index $j$ is given by the function described in \autoref{eq:wc}:
+\begin{equation}\label{eq:wc}
+    d^{\mathit{GCL}}_{j} = ||w_i|| + \frac{R_H \cdot ||w_i||}{R} + \kappa_{j}^{i},
+\end{equation}
+where
+\begin{equation}
+\kappa_{j}^{i} = 
+    \begin{cases}
+       \infty & \text{,~if } j = i,  \\
+        d^{\mathit{GCL}}_{(i + 1)\%|W|} + \frac{R_H \cdot ||\gamma_i||}{R}& \text{,~if } \sum\limits_{m=j}^{i}||\gamma_m|| <  \frac{1}{R}\cdot\left(\beta_H + l_f + R_H \cdot \sum\limits_{m=j}^{i}||w_m||\right),\\
+        \frac{\beta_H}{R} & \text{,~o/w.}
+    \end{cases}
+\end{equation}
+and $R$ denotes the total rate of the egress port. 
+\autoref{eq:wc} first adds the delay, $||w_i||$ added by windows $w_i$, and then the time taken to transmit all accumulated higher priority frames due to the constant rate, $\frac{R_H \cdot ||w_i||}{R}$.
+Then, the function recursively adds one of three delays:
+\begin{itemize}
+    \item[$\infty$] In case, no gaps are found in a full cycle of the hyperperiod, infinity is added, as the cycle repeats itself and in the worst-case scenario it does not exists a gap where $f$ can be transmitted.
+    
+    \item[$d^{\mathit{GCL}}_{(i + 1) \% |W|} + \frac{R_H \cdot ||\gamma_i||}{R}$] The function recursively adds the time added by the next window and accumulated higher priority frames in case the sum of all gap durations are less than the sum it takes to transmit all accumulated higher priority frames plus the time needed to transmit $f$.
+    In addition to the accumulation occurring during, $\frac{R_H \cdot ||\gamma_i||}{R}$, the gap is added.
+    Note that the modulo in the recursive call is used due to the cyclic nature of the GCL.
+    
+    \item[0] In all other cases the recursion ends, i.e., there exists a gap within one full cycle where the backlog of all higher priority frames and $f$ can be transmitted.
+    If that is the case, the time taken to transmit the initial burst is added.
+\end{itemize}
+
+Given the definition of $d^{\mathit{GCL}}_{j}$, the worst-case delay that occurs due to the GCL is simply the worst case GCL delay when starting at every window in the cycle:
+\begin{equation}
+    d^{TX,OG} \leq \max_{j \in W} d^{\mathit{GCL}}_{j}.
+\end{equation}
+
+This delay can be added to the delay introduced in \autoref{sec:ats} to give an equation for the worst case per-hop delay of an ATS frame considering TAS interference:
+\begin{equation}\label{eq:delay_final}
+        d^{PQ,SO} \leq \max_{f' \in F_s(f)} \left(\frac{\beta_H + \beta_C - l_{f'} + l_L}{R - R_H} + \frac{l_{f'}}{R} + \max_{j \in W} d^{\mathit{GCL}}_{j}\right).
+\end{equation}
+
+We define $\ete(r_s)$ for ATS under the influence of TAS based on \autoref{eq:delay_final} as in \autoref{sec:ats}.
+

@@ -1,0 +1,147 @@
+\subsubsection{Asynchronous Traffic Shaper}
+\label{sec:ats}
+
+The \ac{ats} was originally introduced by Specht and Samii~\cite{Soheil16} and it is now standardized in 802.1Qcr. The main objective of the \ac{ats} algorithm is to provide low and predictable worst-case delays at high link utilization, without relying on clock synchronization, which is required by other shapers, e.g., TAS and CQF. 
+
+\autoref{fig:ats} shows the architecture of an ATS switch with two ingress ports and one egress port. ATS provides per-stream shaping at every hop, a concept called \textit{interleaved shaping}. This is done by implementing two layers of queues, one layer for the interleaved shaping itself called shaped queues, and one for storing frames ready to be selected by the transmission selection algorithm. The total number of shared ATS queues is $N_{\textrm{ATS}}$.
+
+Frames are forwarded from the traffic class filtering (TCF) into a shaped queue according to three rules.
+Let $i$, $j$ be two ATS streams being forwarded from the TCF.
+
+Then QC1, QC2 and QC3 specify when $i$ and $j$ \emph{cannot} be in the same queue:
+\begin{enumerate}
+    \item[QC1:] Streams $i$ and $j$ cannot be assigned the same shaped queue if $i$ and $j$ are sent by different upstream switches.
+    \item[QC2:] Streams $i$ and $j$ cannot be assigned the same shaped queue if $i$ and $j$ are sent in different priority levels by the same upstream switch.
+    \item[QC3:] Streams $i$ and $j$ cannot be assigned the same shaped queue if $i$ and $j$ are sent by the switch in different priority levels.
+\end{enumerate}
+QC1 maintains separation of streams being received at different ingress ports.
+This ensures that no upstream nodes can completely block an ATS node as traffic from other upstream nodes are allowed to overtake traffic arriving from the spamming node.
+QC2 and QC3 maintains separation of streams in different priorities.
+This simply makes sure that higher priority frames can overtake lower priority frames. 
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/ats.pdf}
+    \caption{ATS switch model.}
+    \label{fig:ats}
+\end{figure}
+
+What these three rules mean is that there is going to be one shaped queue per ingress-priority pair, and one shared queue per priority. For example, \autoref{fig:ats}, shows two ingress ports, $p_1, p_2$ and one egress port. The ingress port $p_1$ receives two frames, one with priority $k_H$ and one with priority $k_L$. These frames are forwarded to shaped queues $q_{H,1}$ and $q_{L,1}$ respectively, both of which do not have frames that have been received by another ingress port, as well as do not contain any frames that have been received or are being sent in any other priority than $k_H$ and $k_L$, respectively. The shared queue $q_H$ is higher priority than the shared queue $q_L$ and the assumption is that priority $k_H$ goes into $q_H$ and priority $k_L$ into $q_L$.
+
+The ATS scheduler is what forwards frames from shaped queues to shared queues, and is depicted as circles in \autoref{fig:ats}. There is one ATS scheduler per shaped queue, which is what allows for interleaved shaping.
+The shaping algorithm follows the principles of token bucket emulation. A message is forwarded by simply requesting to be forwarded. If the bucket has enough tokens spend on the message, the message is forwarded. The price of forwarding a message is linear with the size of the message, thus larger messages are more expensive to forward than smaller messages. In case, there are not enough tokens in the bucket, the message is queued into a FIFO queue, and is forwarded once the bucket has enough tokens.
+
+The refill rate, or simply referred to as the \textit{rate} $R$ is the rate at which the bucket if filled with tokens. The capacity, also called the \textit{burst} $\beta$, is the maximum capacity of the bucket, and any access tokens are simply discarded. The capacity of the bucket corresponds to how many messages can be sent in rapid succession, hence the name ``burst''. Given the rate $R$ and the burst $\beta$, the maximum size of all messages forwarded, $\sigma$, in a time interval, $\Delta t$, is given by: %\footnote{We use the notations $R$ (rate) and $\sigma$ (maximum size) in the ATS analysis, and note that they are different from $r_s$ (route) and $\epsilon.\sigma$ (frame size).}: 
+\begin{equation}\label{eq:tbe}
+    \sigma \leq \beta + R\cdot \Delta t.
+\end{equation}
+
+\subsubsection*{Delay analysis of ATS frames}
+
+The timing analysis of an ATS frame was introduced in~\cite{Soheil16}. The analysis finds an upper delay-bound for a single stream for a single hop. To find the end-to-end delay $\ete(r_s)$ of a stream \s{}, the analysis can be repeated for every hop in the route $r_s$. The analysis is done by looking at different key time steps in a single hop, from the frame just leaving a shaper in a node, until the frame enters a shaper in the next node. The time steps of a single hop are shown in \autoref{fig:ats_delay}. The figure shows three shared queues forwarding frames to a strict priority transmission selection algorithm. The transmission selection algorithm forwards the frames over a physical link to a new node, where frames are forwarded to a shaped queue which ends at another ATS shaper. The bottom line shows a time axis with six marked time stamps, $t^0-t^{SO}$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/ATS_delay.pdf}
+    \caption{Components of the ATS worst-case delay calculation for one hop.}
+    \label{fig:ats_delay}
+\end{figure}
+
+Let \f[f][] be the frame of interest, denoted for brevity with $f$. Also for brevity, we denote the size of a frame $s_f.L$ with $l_f$. Let $q_S$ and $q_I$ denote the shared and shaped queues of $f$, respectively.
+In addition, let $q_H$ and $q_L$ denote shared queues of higher and lower priority than $f$, respectively. The shared queue $q_S$ contains frames from several receiving shapers, whereas the shaped queue $q_S$ only contains frames from the same receiving shaper as $f$. The six points in time which are relevant are:
+\begin{enumerate}
+    \item[$t^0$:] The beginning of a busy period, i.e., the start of the analysis. 
+    A busy period is defined to start when $q_H \cup q_S$ transition from being empty to being non-empty, and to end when $q_H \cup q_S$ go back to being empty again.
+    The analysis is done during the busy period since that gives the worst-case scenario, and a worst-case delay found in a busy period is thus also valid for a non-busy period.
+    \item[$t^{PQ}$:] The arrival time of $f$ in its respective shared queue $q_S$.
+    \item[$t^{TX}$:] The transmission time of $f$ from $q_S$.
+    \item[$t^{DQ}$:] The arrival time of $f$ in the shaped queue at the next node, $q_I$.
+    \item[$t^{HQ}$:] The time at which $f$ is head-of-queue in $q_I$.
+    \item[$t^{SO}$:] The time at which $f$ leaves $q_I$.
+\end{enumerate}
+    
+A duration is defined as a difference between two points in time and is denoted $d^{PQ,TX} = t^{TX} - t^{PQ}$.
+Unless specified otherwise, the duration and a point in time is in regards to $f$. The goal of the analysis is to find the duration from start to end of one hop, i.e., $d^{PQ,SO}$.
+
+The delay introduced from $t^0$ to $t^{TX}$ is the delay caused by the backlog of frames in the shared queues.
+By the definition of the busy period, the maximum number of frames that can be in the backlog is the maximum number of frames that have arrived since the start of the busy period. Since higher priority frames take precedence over lower priority frames, the backlog of lower priority frames do not delay higher priority frames. The frames that can block $f$ in its shared queue are:
+\begin{enumerate}
+    \item[$w_H^-$:] The backlog of all higher priority frames that arrived after the start of the busy period, but before the arrival of $f$.
+    \item[$w_H^+$:] The higher priority frames that arrived after $f$, but take precedence due to higher priority.
+    \item[$w_C$:] The frames that arrived in $q_S$ after the busy period started, but before $f$ arrived, including $f$ itself.
+    Frames arriving in $q_s$ after $f$ arrives do not interfere due to the FIFO order of the queues.
+\end{enumerate}
+In addition, one lower priority frame can be under transmission as the busy period starts, thus blocking higher priority frames for the duration of the transmission.
+The impact of this delay is upper bounded by the max size of a lower priority frame, $l_L$.
+The total backlog is described by equation \autoref{eq:ats_delay}:
+\begin{equation}\label{eq:ats_delay}
+    \left(d^{0,PQ} + d^{PQ,TX}\right)\cdot R = w_H^- + w_H^+ + w_C + l_L,
+\end{equation}
+\noindent where $R$ is the total rate of the egress port.
+
+Recall \autoref{eq:tbe}, which defines the maximum size of all messages forwarded in a time interval.
+Using this equation a bound on the backlog can be found.
+Let:
+\begin{itemize}
+    \item $\beta_C$, $R_C$: Be the sum of all the bursts and rates of frame with same priority as $f$ including $f$ itself. 
+    \item $\beta_H$, $R_H$: Be the sum of all the bursts and rates of frames with higher priority than $f$. 
+\end{itemize}
+The maximum backlog of higher priority frames, $w_H^+$ and $w_H^-$, is then given by:
+\begin{equation}\label{eq:higher}
+    w_H^+ + w_H^- \leq \beta_H + \left(d^{0,PQ} + d^{PQ,TX}\right)\cdot R_H.
+\end{equation}
+
+\noindent And the maximum backlog of competing frames, $w_C$, is given by:
+\begin{equation}\label{eq:competing}
+    w_C \leq \beta_C + d^{0,PQ} \cdot R_C.
+\end{equation}
+An improvement on the bound given by \autoref{eq:competing} can be made by looking at the timing of when $f$ enters its respective shared queue at time $t^{PQ}$.
+Immediately after this happens, the leaky bucket constraint of the shaper that just forwarded $f$ must still satisfy the token bucket constraint given in \autoref{eq:tbe}, i.e., $w_C + l_{f}$ must still satisfy the token bucket constraints, where $l_{f}$ denotes the size of frame $f$.
+Thus, the bound can be improved to:
+\begin{equation}\label{eq:comp_tight}
+    w_C \leq \beta_C + d^{0,PQ} \cdot R_C - l_{f}.
+\end{equation}
+\autoref{eq:higher} and \autoref{eq:comp_tight} are inserted into \autoref{eq:ats_delay}, and $d^{PQ,TX}$ is isolated:
+\begin{equation}
+    \left(d^{0,PQ} +d^{PQ,TX}\right)\cdot R = w_H^- + w_H^+ + w_C + l_L  \quad \Rightarrow
+\end{equation}
+\begin{equation}
+\begin{aligned}
+    \left(d^{0,PQ} + d^{PQ,TX}\right)\cdot R \leq {} &  \beta_H + \left(d^{0,PQ} + d^{PQ,TX}\right)\cdot R_H~+ \\ & \beta_C + d^{0,PQ}\cdot R_C  - l_{f} + l_L \quad \Rightarrow \\
+\end{aligned}     
+\end{equation}
+\begin{equation}
+\begin{aligned}
+    d^{0,PQ}\cdot R +d^{PQ,TX} \cdot R -d^{PQ,TX}\cdot R_H \leq {} & \beta_H + d^{0,PQ}\cdot R_H~+ \\ & \beta_C + d^{0,PQ}\cdot R_C  - l_{f}  + l_L \quad \Rightarrow \\
+\end{aligned}     
+\end{equation}
+\begin{equation}
+\begin{aligned}
+    d^{0,PQ}\cdot R - d^{0,PQ}\cdot R_H - & d^{0,PQ}\cdot R_C~+ \\ & d^{PQ,TX}\cdot \left(R - R_H\right) \leq \beta_H + \beta_C - l_{f}  + l_L.
+\end{aligned}
+\end{equation}
+Utilizing $R_H + R_C \leq R$, $d^{0,PQ}$ can be eliminated, and it must hold that:
+\begin{align}
+    d^{PQ,TX}\cdot\left(R - R_H\right) \leq \beta_H + \beta_C  - l_{f}  + l_L \Rightarrow \\
+   d^{PQ,TX} \leq \frac{\beta_H + \beta_C - l_{f} + l_L}{R - R_H}. \label{eq:ats_wc}
+\end{align}
+\autoref{eq:ats_wc} gives an upper bound for the delay $d^{PQ,TX}$, which is the delay introduced by the backlog of frames in shared queues.
+
+The delay $d^{TX,DQ}$ is simple to find, as that is just the transmission delay, which is the time it takes to transmit frame $f$ over a physical link. 
+This is given by:
+\begin{equation}
+    d^{TX,DQ} = \frac{l_{f}}{R}.
+\end{equation}
+
+The delay $d^{PQ,SO}$ is the upper bound of the delay from start to finish in a single hop.
+Utilizing that $d^{PQ,DQ} = d^{PQ,TX} + d^{TX,DQ}$, delays $d^{PQ,TX}$ and $d^{TX,DQ}$ are used to find the final delay:
+\begin{equation}\label{eq:ats_delay_intuitive}
+    d^{PQ,SO} \leq \max_{f' \in F_s(f)} (\frac{\textcolor{black}{\overbrace{\beta_H + \beta_C}^{\substack{\text{Accumulated} \\ \text{burst}}}} - l_{f'} + \textcolor{black}{\overbrace{l_L}^{\substack{\text{Lower} \\ \text{frame} \\ \text{trans.}}}}}{\textcolor{black}{\underbrace{R - R_H}_{\substack{\text{Remaining} \\ \text{bandwidth}}}}} + \textcolor{black}{\overbrace{\frac{l_{f'}}{R}}^{\substack{\text{Trans.} \\ \text{delay}}}}).
+\end{equation}
+The accumulated burst is the size of higher and same priority frames that can block $f$, and which must be transmitted before $f$. The lower frame transmission is the maximum size of a lower priority frame, and gives the size of lower priority traffic which can block $f$. The remaining bandwidth gives the bandwidth that is leftover after removing the bandwidth reserved for higher priority traffic. Finally, the transmission delay is the time it takes to transmit $f'$ over the link in the hop that is currently being analyzed.
+
+We define $\ete(r_s)$ for an ATS stream \s{} based on \autoref{eq:ats_delay_intuitive} by summing up the per-hop delays along the route $r_s$: 
+\begin{equation}
+    \ete\left(r_{s}\right) = \sum_{l=1}^{\left|r_{s}\right|} d^{PQ,SO}_{\f}, \label{eq:tas-e2e}
+\end{equation}
+where $d^{PQ,SO}_{\f}$ is the per-hop delay of frame $\f[f][]$ on hop $l$.

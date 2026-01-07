@@ -1,0 +1,68 @@
+\section{System Model}
+\label{sec:models}
+
+In this section, we first present our network model and then we cover how we model the streams and their properties. Afterwards, we introduce the individual shaper architecture of TAS, CBS, ATS and Multi-CQF. The presentation is intended to cover the aspects required to understand the rest of the paper. For a more comprehensive, tutorial-style presentation of the TSN concepts and shapers, the reader is directed to the survey papers mentioned in the related work and the respective TSN standards. The units for data are bits and the times are in microseconds. The notations used in the paper are presented in \autoref{tab:notations}.
+
+\input{sections/notations.tex}
+
+\subsection{Architecture Model}
+\label{sec:arch-model}
+
+\begin{figure}
+	\centering
+	\includegraphics[width=0.60\linewidth]{figures/tsn-architecture-model}
+	\caption{Network topology model example.}
+	\label{fig:architecture_model}
+\end{figure}
+
+The network consists of several \acp{es} that are connected to one another via \acp{sw} and physical links. An \ac{es} is either the source (talker) or the destination (listener) of an application stream, and a \ac{sw} forwards the frames of the streams. We model the network topology as a directed graph~$G=\{V,E\}$, where~$V$ is the set of vertices, see \autoref{fig:architecture_model}. A vertex~$v \in V$ represents a node in the architecture which is either an \ac{es} or a \ac{sw}. $E \subseteq V \times V$ is the set of links. Nodes have input (ingress) and output (egress) ports. We denote the set of ports of a node with~$v.P$. A port~$p \in v.P$ is linked to at most one other node. 
+%Notation not used:  = v.P^{I} \cup v.P^{O}$, where $P^{I}$ and $P^{O}$ are the sets of ingress and egress ports of $v$, respectively.
+
+The set of edges~$E$ represents bi-directional full-duplex physical links. Thus, a full-duplex link between the nodes~$u$ and~$v$ is denoted with both~$\epsilon_{u,v} \in E$ and~$\epsilon_{v,u} \in E$; a link is attached to one port of the node~$u$ and one port of the node~$v$. Each link~$\epsilon_{u,v}$ is characterized by the tuple~$\langle \mathit{b}, d\rangle$ denoting the bandwidth $\epsilon_{u,v}.\mathit{b}$ of the link in Mbps and the propagation delay $\epsilon_{u,v}.d$ of the link, which depends on the physical medium and the link length. We use interchangeably the notations $p$ and $\epsilon_{u,v}$ to denote the egress $p$ with the outgoing link $\epsilon_{u,v}$. \autoref{fig:architecture_model} shows an example network model with five ESes and two SWs. %\acp(es) and two \acp(sw).
+
+Each egress port has a number $\epsilon_{u,v}.N$ of queues (typically eight) for storing frames that wait to be forwarded on the corresponding link. It is assumed that all links have the same number of queues ($N$) available. We denote a queue with $q$. % and all queues of a port $p$ are denoted with $p.Q$. 
+When frames arrive at ingress ports they are filtered into queues based on their stream identification using the per stream filtering and policing functionality defined in \IEEE{802.1Qci}. The TAS and CQF shapers require clock synchronization, whereas the CBS and ATS shapers do not. \IEEE{802.1ASrev} defines a network-wide time-synchronization protocol which effectively achieves a global notion of time across all switches and end stations. Clocks must be comparable across devices, if forwarding of frames is to be controlled accurately. The time-synchronization protocol achieves a microsecond network precision, denoted by $\delta$. The difference in the internal clocks of any two devices at any point in time is at most $\delta$. We define the hypercycle length $H$ as the time period after which the network behavior is cyclic, i.e., the network behavior is repeated, typically, the \ac{lcm} of the stream periods.
+
+\subsection{Application Model}
+\label{sec:app-model}
+
+The applications are modeled as a set of messages which can be transmitted as streams $\s \in \Fset$, where $\Fset$ is the set of streams in the system. Associated with each stream \s{} is the tuple of attributes $\langle v_s, v_d, T, D, L, k\rangle$. The attribute $v_s$ denotes the sending end station, $v_d$ denotes the receiving end station.  A stream~$s$ is transmitted via a route~$r_{s} \in \mathcal{R}_s$, where~$\mathcal{R}_s$ is the set of all possible routes that the stream can take in the topology graph $G$ from its source to its destination. The route~$r_{s}$ is an ordered list of link assignments, where we denote the $l^{th}$ link assignment with~$r_{s}^{l}$, i.e., $r_{s} \triangleq [r_{s}^{1}, \ldots, r_{s}^{|r_{s}|}]^{T}$. The number of link assignments in the route~$r_{s}$ is denoted with~$|r_{s}|$, and it starts from 2 since we assume there is at least one switch in the route. Each route starts with a link assignment originating from the talker~$s.v_s$, and ends with a link to the listener~$s.v_d$.  Each link assignment~$r_{s}^{l}$ is characterized by the tuple~$\langle \varepsilon,q \rangle$ denoting the corresponding link $\varepsilon$ and the queue $q$ to which the stream \s{} is assigned. 
+
+%TODO:check
+%and the set of routes for all streams is denoted with $R$.
+
+$D$ denotes the relative deadline for when the entire message must be received in $v_d$. The deadline upper bounds the end-to-end latency of the stream. $L$ denotes the payload, or data size, of \s. We distinguish between periodic and aperiodic streams. For periodic streams, $T$ denotes the period in microseconds after which the message is repeated. Aperiodic streams follow the token bucket model, hence for an aperiodic stream \s{} we know its rate $R$ and its burst $\beta$.
+
+%TODO:check
+%n
+
+%For each stream \s{} we know the set $\s.K \subseteq \{N-1, \cdots, 0\}$ of priority levels that the stream can be assigned to.
+%$\s.k \in \s.K$ captures the stream's priority. 
+We denote with $M(\s{}): \mathcal{S} \rightarrow \mathcal{W}$ the function that maps a stream \s{} to one of the shapers in $\mathcal{W} = \{\textrm{TAS}, \textrm{ATS}, \textrm{Multi-CQF}, \textrm{CBS}, \textrm{BE}\}$ and with $\Fset_{\omega}$ the set of streams that are handled with the respective shaper $\omega \in \mathcal{W}$, e.g., the streams handled with TAS form the set $\Fset_{\textrm{TAS}}$. A stream can only be assigned to a single shaper. For simplicity, we refer to such streams by the name of the shaper, i.e., the streams in $\Fset_{\textrm{TAS}}$ are the so-called ``TAS streams''. 
+
+We use \f[f][] to denote the $f$th frame of stream \s{}. A message of data size $s.L$ is fragmented into $\lceil \frac{s.L}{MTU} \rceil$ frames if the data size is larger than \ac{mtu} (1,500 bytes for Ethernet frames). Accordingly, $s_f.L$ stands for the frame size, where we assume that all frames are \ac{mtu}-sized, except for the last one. Ethernet frames are \IEEE{802.1Q} tagged, where \ac{vid} is used to distinguish frames from different messages and \ac{pcp} specifies the ``priority level''. 
+
+Each stream $s$ has an associated priority group $s.k \in K = \{0,\cdots,|K|-1\}$, in practice connected with a single PCP value, i.e., $|K|=8$. More, a stream can only be assigned to one queue $q \in Q_k$\footnote{Note that $|Q_k|\leq N$ holds, $\forall~k \in K$, to maintain consistency. In general, $\sum_{k \in K ^{\prime}} |Q_k| = N_{\omega}$, where $N_{\omega}$ the number of queues and $K ^{\prime} \subseteq K$ the set of the formed priority groups per shaper.}, where $Q_k$ denotes the set of queues correspond to that priority group $s.k$ mapped to a specific shaper. For instance, the high priority groups $\{7,6,5\} \subset K$ belong to TAS. A priority group $k$ may be assigned a bandwidth fraction $Q_k.\mathit{b} \in [0,1]$, which captures the percentage of bandwidth (on any given link) allocated to the priority group.
+%We also introduce the function $M^\prime(\omega)$ that maps a shaper $\omega \in \mathcal{W}$ to the queues of switches, i.e., to a subset set of PCP values from $\{N-1, \cdots, 0\}$. For example, $M^\prime(\textrm{TAS})$ could map to the first three high priority queues $\{7, 6, 5\}$ from a total of $N = 8$ queues. The following holds $\bigcap_{\forall \omega \in \mathcal{W}} M^\prime(\omega) = \emptyset$, i.e., only one shaper can be assigned to a queue. 
+%This condition is not needed: In addition, $|\s.K| = |M^\prime(\omega)|, M(s)=\{\omega\}, \forall \s \in \Fset$, i.e., the number of possible priority values for a stream equals the number of queues assigned to that stream's shaper\footnote{This condition is specified differently for the Multi-CQF shaper where $\s.k$ denotes a priority group, see \autoref{sec:mcqf}.}.
+
+%TODO:check
+% A stream \emph{instance} $\s[][\l]$, is the instance of a stream \s{} on a particular link \l. There is one such stream instance for each link in the route $\s.R$. The concept is introduced to capture the assignment of frames to egress port queues. The frames of $\s[][\l]$ are queued in egress port \l{} during transmission. An attribute $\tau$ is associated with each stream instance. It specifies to which queue the frames of \s{} are assigned in egress port \l, thus it is upper bounded by the number of queues in the device ($\l.N$). The stream instance concept ensures that all frames of \s{} are assigned the same queue in \l, while allowing the frames to be assigned different queues in different egress ports along route $\s.R$.
+
+%TODO:improve
+The frames \f{} of periodic streams have also an offset $\f.\phi$, which defines the start time for transmission of \f{} within its period $\s.T$ on the link $\varepsilon$ of link assignment $r_{s}^{l}$.
+
+We denote with $\mathit{E2E}(r_s)$ the worst-case end-to-end delay\footnote{We use the terms ``delay'' and ``latency'' interchangeably in the paper.} of a stream \s{} along its route $r_s$.
+
+%TODO:check
+% Analogous to stream instance, \emph{frame instance} \f{} denotes the transmission of the $m$th frame of stream \s{} on link \l{}. \f{} is associated with the attribute pair $(L, \phi)$. $L$ denotes the transmission duration on \l{}, and it is based on the transmission rate and propagation delay of the physical link, and the size of the frame.
+
+\subsection{Time-Sensitive Networking}
+\label{sec:tsn}
+
+This section presents the main concepts of each shaper addressed in the paper, focusing on those aspects required to introduce their analysis and configuration.
+
+\input{sections/shapers/tas.tex}
+\input{sections/shapers/cbs.tex}
+\input{sections/shapers/ats.tex}
+\input{sections/shapers/mcqf.tex}

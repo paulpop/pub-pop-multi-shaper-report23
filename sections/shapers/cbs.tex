@@ -1,0 +1,17 @@
+\subsubsection{Credit Based Shaper}
+\label{sec:cbs}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.90\linewidth]{figures/cbs.pdf}
+    \caption{CBS switch model.}
+    \label{fig:cbs}
+\end{figure}
+
+\ac{avb} is a set of technical standards that define how to transmit audio and video streams over a network in a deterministic manner, with low latency and high quality. It was first proposed in the \IEEE{802.1BA} standard~\cite{8021ba}. The standard was developed by the IEEE 802.1 Working Group, which is responsible for developing and maintaining networking standards for the IEEE 802 family of protocols.
+
+The \ac{cbs} algorithm was introduced in \IEEE{802.1Qav} and has since been integrated into the 802.1Q standard~\cite{802.1Q}. See \autoref{fig:cbs} for the \ac{cbs} switch model. \ac{cbs} attempts to evenly space out high-priority frames in order to prevent long bursts of high-priority data, which can block and delay lower-priority data.
+
+The  \ac{cbs} algorithm uses a credit system to regulate the stream of data in a network. The credit is initially set to zero and increases with the ``idle slope'' when AVB frames are waiting to be transmitted due to higher-priority frames or a negative credit. The credit decreases with the ``send slope'' during the transmission of an AVB frame. If the credit is positive and there are no frames waiting in the corresponding queue, the credit is reset to zero. However, if there are no frames waiting in the queue but the credit is negative, it will increase with the idle slope until it reaches zero.
+
+The priority of a stream shaped with CBS represents the AVB class of the stream. We define $\ete(r_s)$ for a CBS stream \s{} based on the work in~\cite{zhao2018}.

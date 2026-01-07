@@ -1,0 +1,78 @@
+\appendix
+\section{TAS Schedule Feasibility} \label{sec:tas-ilp}
+
+The \emph{stream transmission} constraint enforces that a frame \f[f][{\l[\epsilon_{u,v}]}] on link $\epsilon_{u,v}$ must start \emph{after} the same frame, \f[f][{\l[\epsilon_{x,u}]}], on the previous link, $\epsilon_{x, u}$, has been fully received in switch $u$, considering also the worst-case synchronization error, $\delta$: 
+
+\begin{IEEEeqnarray}{rClcl}
+        \f[f][{\l[\epsilon_{u,v}]}].\phi & \geq & \f[f][{\l[\epsilon_{x,u}]}].\phi + \f[f][{\l[\epsilon_{x,u}]}].\Lambda + \delta, \label{eq:stream_transmission}    &    \quad     &~\forall~\f[f][{\l[\epsilon_{u,v}]}],\f[f][{\l[\epsilon_{x,u}]}]  \in \Fset^2.\label{eq:ilp_stream_transmission}
+\end{IEEEeqnarray}
+
+Note that \f[f][l] denotes a frame transmitted via the corresponding link $\varepsilon$ of the link assignment $r_s^l$. We denote with $\f[f].\Lambda$ the transmission time of the frame $\f[f]$ on a link, i.e., $\f[f][{\l[\epsilon_{u,v}]}].\Lambda = \frac{\f[f][{\l[\epsilon_{u,v}]}].L}{\epsilon_{u,v}.\mathit{b}}$, where $\f[f][].L$ is the size of the frame and $\epsilon_{u,v}.\mathit{b}$ is the bandwidth of link $\epsilon_{u,v}$.
+
+The \emph{link congestion} property expresses that each link can transmit at most one frame at a time, i.e., frames on the same link cannot overlap in the time domain. \autoref{eq:link_congestion_same_stream} models this by enforcing an in-order transmission of frames from the same stream:
+\begin{IEEEeqnarray}{rClcl}
+ \f[m][\l].\phi + \f[m][\l].\Lambda
+  & \leq & \f[n][\l].\phi, & \quad \; & ~\forall~\f[m][\l], \f[n][\l] \in \Fset^2,~m < n.\label{eq:link_congestion_same_stream}
+\end{IEEEeqnarray}
+It models that frames \f[1], \f[2], \ldots, \f[m], \ldots, \f[\lceil\frac{s.L}{\textrm{MTU}}\rceil] are transmitted ordered by their index, and frame $m$ cannot initiate transmission until after frame $m-1$ is fully transmitted.
+
+Frames of two different streams, $a$ and $b$, might have different periods, i.e., $a.T \neq b.T$. Consequently, they are repeated a different number of times within their hyperperiod. We denote the hyperperiod of the two streams by $\mathrm{hp}_{a,b} = \mathrm{lcm}(a.T, b.T)$, where $\mathrm{lcm}(a.T, b.T)$ denotes the \ac{lcm} of the two periods. The set of translations of frames of stream $a$ and $b$ within the hyperperiod are denoted with $A$ and $B$, respectively, as formulated in \autoref{eq:A_and_B}:
+\begin{equation}
+   A = \left \{0, 1, \ldots, \lceil \tfrac{\text{hp}_{a,b}}{a.T} \rceil - 1 \right \}, \quad B = \left \{0, 1, \ldots, \lceil \tfrac{\text{hp}_{a,b}}{b.T} \rceil - 1 \right \}.\label{eq:A_and_B}
+\end{equation}
+Every frame $a_m$ of stream $a$, and every $b_n$ of $b$, are repeatedly transmitted within the hyperperiod at times:
+\begin{equation}
+   \alpha \cdot a.T + a_m^l.\phi, \quad \forall~\alpha \in A, \quad \textrm{and} \quad \lambda \cdot b.T + b_n^l.\phi, \quad \forall~\lambda \in B.
+\end{equation}
+The frames could potentially overlap in the time domain for any choice of $\alpha$ and $\lambda$. Constraints \autoref{eq:link_congestion1} and~\autoref{eq:link_congestion2} prevent such overlaps:
+\begin{IEEEeqnarray}{rClcl}
+ \alpha \cdot a.T + a_m^l.\phi + a_m^l.\Lambda
+  & \leq & \lambda  \cdot b.T + b_n^l.\phi + \mathcal{M} \cdot \chi, & \quad \; & \label{eq:link_congestion1}        \\
+ \lambda  \cdot b.T + b_n^l.\phi + b_n^l.\Lambda
+  & \leq & \alpha \cdot a.T + a_m^l.\phi + \mathcal{M} \cdot \left( 1-\chi\right), & & \label{eq:link_congestion2}  \\
+ \IEEEeqnarraymulticol{5}{r}{\forall~ a_m^l, b_n^l \in \Fset^2,~\forall~ \alpha \in A,~\forall~\lambda \in B}. \nonumber
+\end{IEEEeqnarray}
+\autoref{eq:link_congestion1} expresses that $a_m^l$ must finish before $b_n^l$ starts for each choice of $\alpha$ and $\lambda$, and \autoref{eq:link_congestion2} expresses the reverse situation. An auxiliary binary variable $\chi \in \{ 0 , 1 \} $ is introduced to model disjunction, such that only one of the two constraints has to be satisfied. $\mathcal{M}$ represents a (theoretically) infinitely large constant, which causes either the inequality of \autoref{eq:link_congestion1} or \autoref{eq:link_congestion1} to be trivially satisfied if $\chi = 1$ or $\chi = 0$, respectively. Note that there is such a $\chi$-variable for each choice of $a_m^l$, $b_n^l$, $\alpha$, and $\lambda$, but this is left out to simplify notation.
+
+As mentioned in \autoref{sec:tas}, deterministic queues are achieved by allowing at most one stream present in a queue at any given time.
+Suppose two streams, $a$ and $b$, share the same queue in switch $u$. Determinism is enforced by restricting all frames of $b$ from entering the queue in $u$ while a frame of $a$ is queued, and vice versa. \autoref{eq:frame_isolation_vx_1} and~\autoref{eq:frame_isolation_vx_2} model the restriction in the simplest case where $a$ and $b$ arrive on the same ingress port, $\epsilon_{x, u}$:
+\begin{IEEEeqnarray}{rClcl}
+\alpha \cdot a.T + a_m^{\epsilon_{u, v}}.\phi & \leq & & & \notag \\
+\IEEEeqnarraymulticol{3}{r}{\quad \lambda \cdot b.T + b_n^{\epsilon_{x, u}}.\phi + \mathcal{M} \cdot \left( \rho + \xi_{a,b}^{\epsilon_{u,v}} + \xi_{b,a}^{\epsilon_{u,v}} \right)},\label{eq:frame_isolation_vx_1} \\
+\lambda \cdot b.T + b_n^{\epsilon_{u, v}}.\phi & \leq & & \quad \; & \notag \\
+\IEEEeqnarraymulticol{3}{r}{\quad \alpha \cdot a.T + a_m^{\epsilon_{x, u}}.\phi + \mathcal{M} \cdot \left( 1 - \rho + \xi_{a,b}^{\epsilon_{u,v}} + \xi_{b,a}^{\epsilon_{u,v}} \right)}, \label{eq:frame_isolation_vx_2} \\
+\IEEEeqnarraymulticol{5}{r}{\forall~ a_m^{\epsilon_{x,u}} , a_m^{\epsilon_{u,v}} , b_n^{\epsilon_{x,u}}, b_n^{\epsilon_{x,u}} \in \Fset^4,~\forall~ \alpha \in A,~ \forall~ \lambda \in B}. \nonumber
+\end{IEEEeqnarray}
+\autoref{eq:frame_isolation_vx_1} expresses the case where $a_m^{\epsilon_{x,u}}$ is scheduled such that it leaves the queue in $u$ before $b_n^{\epsilon_{x,u}}$ enters, and vice versa in \autoref{eq:frame_isolation_vx_2}. The auxiliary binary variable $\rho \in \{ 0 , 1 \}$, and the large constant $\mathcal{M}$, are used to implement disjunction in the same way as in the link congestion constraint.
+
+Another auxiliary binary variable $\xi_{a,b}^{\epsilon_{u,v}}$ is introduced to capture whether or not $a_m^{\epsilon_{u,v}}$ and $b_n^{\epsilon_{u,v}}$ are assigned the same queue. The variable is $1$ if and only if $a_m^{\epsilon_{u,v}}$ is assigned a queue number strictly less than the queue number of $b_n^{\epsilon_{u,v}}$.
+The formal definition is presented in \autoref{eq:ilp_epsilon}:
+\begin{equation}
+   \xi_{a,b}^{\epsilon_{u,v}} = 
+   \begin{cases}
+      1, & a_m^{\epsilon_{u,v}}.q < b_n^{\epsilon_{u,v}}.q,\\
+      0, & \text{o/w}.
+   \end{cases} \label{eq:ilp_epsilon}
+\end{equation}
+As such, the sum $\xi_{a,b}^{\epsilon_{u,v}} + \xi_{b,a}^{\epsilon_{u,v}}$ equals 1 if and only if $a_m$ and $b_n$ are assigned \emph{different} queues in egress port $\epsilon_{u,v}$.
+
+\autoref{eq:frame_isolation_vx_1} and \autoref{eq:frame_isolation_vx_2} capture two constraints: that the two frames are not assigned to the same queue, and if they are, then they should not overlap in the time domain in the queue. If they are assigned to different queues, then the sum $\xi_{a,b}^{\epsilon_{u,v}} + \xi_{b,a}^{\epsilon_{u,v}}$ equals 1 and both \autoref{eq:frame_isolation_vx_1} and \autoref{eq:frame_isolation_vx_2} are thus satisfied. If they are assigned in the same queue, the sum $\xi_{a,b}^{\epsilon_{u,v}} + \xi_{b,a}^{\epsilon_{u,v}}$ is zero. In this case, the inequalities \autoref{eq:frame_isolation_vx_1} and \autoref{eq:frame_isolation_vx_2} become a disjunctive constraint pair based on $\rho$ and the large constant $\mathcal{M}$, which eforce that the frames do not conflict in the queue.
+%In this case both constraints are trivially satisfied by addition of the large constant $\mathcal{M}$.
+
+The constraints required to implement the described semantics for $\xi$ are formulated in \autoref{eq:ilp_rho_1} and~\autoref{eq:ilp_rho_2}:
+\begin{IEEEeqnarray}{rClcl}
+b_m^{\epsilon_{u,v}}.q - a_n^{\epsilon_{u,v}}.q - \mathcal{M} \cdot\left( \xi_{a,b}^{\epsilon_{u,v}} - 1 \right) &\geq& 1, & \quad \quad  & \label{eq:ilp_rho_1} \\ 
+b_m^{\epsilon_{u,v}}.q - a_n^{\epsilon_{u,v}}.q - \mathcal{M} \cdot \xi_{a,b}^{\epsilon_{u,v}} &\leq& 0, & & \label{eq:ilp_rho_2} \\
+\IEEEeqnarraymulticol{5}{r}{\forall~ a_m^{\epsilon_{u,v}}, b_n^{\epsilon_{u,v}} \in \Fset^2}.\nonumber
+\end{IEEEeqnarray}
+
+In the case that frames of $a$ and $b$ arrive on different ingress ports, the constraints need to take into account the worst-case synchronization error $\delta$. Suppose that $a_m$ arrives on ingress port $\epsilon_{x, u}$ and $b_n$ arrives on $\epsilon_{y, u}$. Then the internal clocks of $x$ and $y$ could differ by as much as $\delta$, causing frames to be forwarded later or earlier than expected. Consequently, the arrival times of frames at the ingress ports is further restricted by the size of $\delta$. This is modeled in constraints \autoref{eq:frame_isolation_1} and \autoref{eq:frame_isolation_2}:
+\begin{IEEEeqnarray}{rClcl}
+\alpha \cdot a.T + a_m^{\epsilon_{u,v}}.\phi + \delta & \leq & & & \notag \\
+\IEEEeqnarraymulticol{3}{r}{\quad \lambda \cdot b.T + b_n^{\epsilon_{y, u}}.\phi + \mathcal{M} \cdot \left( \rho + \xi_{a,b}^{\epsilon_{u,v}} + \xi_{b,a}^{\epsilon_{u,v}} \right),} \label{eq:frame_isolation_1} \\
+\lambda \cdot b.T + b_n^{\epsilon_{u, v}}.\phi + \delta & \leq & & \quad \; & \notag \\
+\IEEEeqnarraymulticol{3}{r}{\quad \alpha \cdot a.T + a_m^{\varepsilon_{x, u}}.\phi + \mathcal{M} \cdot \left( 1 - \rho + \xi_{a,b}^{\epsilon_{u,v}} + \xi_{b,a}^{\epsilon_{u,v}} \right),} \label{eq:frame_isolation_2} \\
+\IEEEeqnarraymulticol{5}{r}{\forall a_m^{\epsilon_{x,u}}, a_m^{\epsilon_{u,v}}, b_n^{\epsilon_{y,u}}, b_n^{\epsilon_{u,v}} \in \Fset^4,~\forall~\alpha \in A,~ \forall~\lambda \in B}. \nonumber
+\end{IEEEeqnarray}
+
+The \emph{FIFO queuing} property (\autoref{sec:tas}) is implicitly enforced by constraints \autoref{eq:link_congestion_same_stream}, \autoref{eq:frame_isolation_vx_1}, \autoref{eq:frame_isolation_vx_2}, \autoref{eq:frame_isolation_1}, and \autoref{eq:frame_isolation_2}. The first constraint defines a static ordering of frames within the same stream, resulting in FIFO queuing for such frames. The remaining constraints restrict that only one stream can occupy a queue at a time, preventing frames of other streams from interfering with the queueing order. Thus, an explicit FIFO queuing constraint is redundant.
